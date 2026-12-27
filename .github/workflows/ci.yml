@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    env:
+      MPLBACKEND: Agg
+      PYTHONDONTWRITEBYTECODE: "1"
+      OMP_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install Chinese fonts and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+      - name: Ruff lint and format check
+        run: |
+          ruff check power_market app.py run_app.py ui_charts.py scripts examples tests
+          ruff format --check power_market app.py run_app.py ui_charts.py scripts examples tests
+      - name: Pytest
+        run: python -m pytest -q
+      - name: Examples
+        run: |
+          python examples/01_quickstart_analysis.py
+          python examples/02_upload_clean_and_anomaly.py
+      - name: Offline README and benchmark consistency check
+        run: |
+          python scripts/export_readme_figures.py --check
+          python scripts/export_round4_benchmark.py --check
+          python scripts/export_round2_deepening.py --check
+      - name: Live Streamlit HTTP smoke test
+        run: python scripts/smoke_streamlit.py --port 8518
