@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-__version__ = "1.0.0"
+__version__ = "0.1"
 
 DEMO_DATA_LABEL = "演示数据（电力市场机理合成，非真实出清数据）"
 UPLOAD_DATA_LABEL = "用户上传数据（本地解析计算，真实性以原始数据源为准）"

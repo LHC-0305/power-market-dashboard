@@ -11,7 +11,7 @@
 
 > 面向电力现货交易复盘与新能源收益分析的纯 Python 数据分析看板：围绕**现货电价时序与峰谷价差、午间“鸭子曲线”与价格热力图、新能源捕获电价与收益折让、净负荷—电价 Merit-order 关系、相关与 OLS 回归、多维稳健异常日识别与分位数回放**构建完整闭环。
 >
-> **当前版本**：`1.0.0` ｜ **测试规模**：**165 项**全部通过 ｜ **开源协议**：MIT ｜ **Python**：`>=3.10`（实测 3.11 与 CI 3.10/3.11/3.12 矩阵配置）｜ **运行依赖**：仅 6 个主流科学计算/Web 包（`numpy`、`pandas`、`streamlit`、`plotly`、`matplotlib`、`openpyxl`），**不依赖 scipy / sklearn / statsmodels**。
+> **当前版本**：`0.1` ｜ **测试规模**：**165 项**全部通过 ｜ **开源协议**：MIT ｜ **Python**：`>=3.10`（实测 3.11 与 CI 3.10/3.11/3.12 矩阵配置）｜ **运行依赖**：仅 6 个主流科学计算/Web 包（`numpy`、`pandas`、`streamlit`、`plotly`、`matplotlib`、`openpyxl`），**不依赖 scipy / sklearn / statsmodels**。
 
 ---
 
@@ -136,8 +136,8 @@ python scripts/smoke_streamlit.py --port 8518
 本仓库提供了 `Dockerfile`、`.dockerignore`（基于 `python:3.11-slim`，预装 `fonts-noto-cjk` 中文字体并设置 `MPLBACKEND=Agg`），但 **Docker 镜像未在本机实机构建与运行验证**（本开发环境未做 Docker 构建实测，特此如实说明，不把未测项写成已验证）。在有 Docker 的环境中可按以下命令自行构建运行：
 
 ```bash
-docker build -t power-market-dashboard:1.0.0 .
-docker run --rm -p 8501:8501 power-market-dashboard:1.0.0
+docker build -t power-market-dashboard:0.1 .
+docker run --rm -p 8501:8501 power-market-dashboard:0.1
 ```
 
 ---
