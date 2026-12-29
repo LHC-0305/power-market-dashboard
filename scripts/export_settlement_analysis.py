@@ -323,7 +323,7 @@ def render_section_md(r: dict[str, Any]) -> str:
     lines: list[str] = []
     a = lines.append
     a(START_MARK)
-    a("## 中长期—日前—实时三段式购电结算与损益分解（第三轮硬核增量）")
+    a("## 中长期—日前—实时三段式购电结算与损益分解")
     a("")
     a(
         f"> **数据口径**：{r['data_badge']}（默认 2025 全年 8,760 点、60min）。其中日前价取自演示 `price` 列；**实时价由参数化价差模型生成（均值偏移 +10 元/MWh、标准差 40 元/MWh、固定种子 2026），属演示假设而非真实实时出清价**；若上传含 `da_price` 与 `rt_price` 两列的外部 CSV，则自动优先使用外部真实列。核心模块 `power_market/settlement.py`（纯 NumPy/pandas，禁 streamlit/plotly），单一事实源 `docs/settlement_results.json`。"

@@ -204,7 +204,7 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 
 ### 8760 数据源边界与 Walk-Forward 无未来函数证明（2026-12-29 核验补充）
 
-1. **内置 8760 为 100% 机理合成演示数据**：本仓默认基准中的全年 8,760 小时电价/负荷/新能源曲线全部由仓内机理模型生成（**合成演示占比 100%**）。**中国目前没有全国统一、免登录、CC BY 许可的省级现货连续 8760 电价 CSV 官方打包下载源**，真实各省现货出清电价需经各省电力交易中心信息披露或授权商业数据接口获取并遵守使用条款。外部候选源中：OPSD 小时级包（版本 `2020-10-06`，32 个欧洲国家，DOI `10.25832/time_series/2020-10-06`）与 ENTSO-E Transparency 为已核官方页面/链接，但属欧洲市场数据且受底层披露/再分发条款约束；`gridstatus` 的**代码开源许可不等于底层 ISO 数据分发许可**（本次仓库页未核到原文标待核验）。上述外部源均**未混入**默认模型。
+1. **内置 8760 为 100% 机理合成演示数据**：本仓默认基准中的全年 8,760 小时电价/负荷/新能源曲线全部由仓内机理模型生成（**合成演示占比 100%**）。据本仓截至 2026-12-29 对国家发改委、国家能源局及各省电力交易中心公开门户的检索，**未检索到全国统一、免登录、CC BY 许可的省级现货连续 8760 电价 CSV 官方打包下载源**，真实各省现货出清电价需经各省电力交易中心信息披露或授权商业数据接口获取并遵守使用条款。外部候选源中：OPSD 小时级包（版本 `2020-10-06`，32 个欧洲国家，DOI `10.25832/time_series/2020-10-06`）与 ENTSO-E Transparency 已核到官方平台页面/链接存在，但许可条款尚未核定为可直接再分发的统一开放 CC 许可，已在本仓来源表**降为待核验**（`used_in_model=false`），且属欧洲市场数据受底层披露/再分发条款约束；`gridstatus` 的**代码开源许可不等于底层 ISO 数据分发许可**（本次仓库页未核到原文标待核验）。上述外部源均**未混入**默认模型。
 2. **Walk-Forward / 因果滚动无未来函数证明（可测试复现）**：
    - **因果滚动异常基线**：`causal_rolling_price_anomaly` 对时点 `t` 的均值与标准差严格使用 `s.shift(1).rolling(window)`，即只读取 `[t - window, t - 1]` 历史价格，**当前时点价格自身与未来价格均不进入基线**；预热期样本不足时 `causal_z = NaN`、`causal_flag = False`（不伪造异常分数）。作为对照，全样本静态基准 `global_z` 使用了未来均值方差，仅作非前瞻对照展示。
    - **未来价格扰动不变性检验（自动测试断言）**：构造 40 天小时价格序列，将第 20 天之后全部历史价格剧烈篡改（乘以 10 并加 5,000），对比篡改前后前 20 天（含时点 t 本身）的输出：因果 `causal_z` 与 `causal_flag` **逐点完全不变**（`equal_nan=True` 且 `atol=0` 级一致），而全样本静态 `global_z` 显著改变（证明测试具备鉴别能力而非恒等空测）。
@@ -212,17 +212,17 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 
 <!-- BEGIN:DATA_SOURCE_TABLE -->
 <!-- 本表由 scripts/verify_data_sources.py 根据 docs/data_sources.json 自动生成，请勿手改。 -->
-> **数据口径与演示占比说明**：内置默认 8760 小时电价/负荷序列为 100% 机理合成演示数据（非中国现货市场真实出清价，中国暂无全国统一免登录 CC BY 现货 8760 CSV 官方包）；外部真实 8760 候选源仅作参考列出，未混入默认模型。
+> **数据口径与演示占比说明**：内置默认 8760 小时电价/负荷序列为 100% 机理合成演示数据（非中国现货市场真实出清价；据本仓截至 2026-12-29 对国家发改委、国家能源局及各省电力交易中心公开门户的检索，未检索到全国统一、免登录、CC BY 许可的省级现货连续 8760 电价 CSV 官方打包下载源）；外部真实候选源仅作参考列出（OPSD time_series、ENTSO-E 与 gridstatus 均标待核验），未混入默认模型。
 > **核验状态说明**：`已复核` 表示于 2026-12-29 在线打开官方来源页核对过原文文号、数值或许可条款；`演示参数` 表示模型人为设定的演示假设（非外部实测事实）；`待核验` 表示外部线索尚未核到官方原页原文，强制不进入基准模型。
 
 | 名称 | 指标 / 口径与数值 | 版本 / 时点 | 许可与使用限制 | 核验状态 | 进基准模型 | 来源链接 | 下载方式 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成 |
-| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | Package version 2020-10-06（官方页标注 latest） | OPSD 数据包条款与底层 TSO/电力交易所数据条款并存（本次已核数据范围说明页，具体再分发许可细则下载前须按页面逐项核对） | 已复核 | 否 | [原页](https://data.open-power-system-data.org/time_series/) | 从官方页面下载 CSV 包自行清洗（本仓不分发外部原始数据） |
-| ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0） | 已复核 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) | 注册账号登录官方平台查询 Day-ahead Prices 或按合规 API 文档请求 |
+| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/power_market/data.py) | 运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成 |
+| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | 2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06） | 待核验：OPSD time_series 包页 Data license 栏未给出统一 CC 许可编号（许可栏为空/未填），页面注明数据来源为 ENTSO-E Transparency；底层再分发须逐项核对 ENTSO-E 及各 TSO 数据使用条款，本仓不将其标作已核开放许可 | 待核验 | 否 | [原页](https://data.open-power-system-data.org/time_series/) | 官方包说明页 https://data.open-power-system-data.org/time_series/ （页面内提供 2020-10-06 版本 CSV/ZIP 下载链接与 datapackage 元数据链接） |
+| ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 待核验：ENTSO-E Transparency Platform 采用自定义《GENERAL TERMS AND CONDITIONS》（非标准 CC0/CC BY），须注明来源、不得损害 Primary Owner 权利，免费再使用数据须逐项核对官方《List of Data available for reuse》清单 | 待核验 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) | 网页端在日前电价披露页按区域与日期筛选后导出 CSV，或注册 ENTSO-E Transparency 平台账户获取 API token 后通过官方 API 下载 |
 | gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 仅代码许可线索（风险清单记 BSD-3-Clause，仅授权客户端代码不含行情数据分发权；仓库原页待核） | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) | 用户自行按官方仓库说明安装；本仓不打包分发任何受限 ISO 原始行情数据 |
-| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 tests/test_data_sources.py 中的未来扰动不变性测试 |
-| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 causal_storage_backtest 读取 summary |
+| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 tests/test_data_sources.py 中的未来扰动不变性测试 |
+| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 causal_storage_backtest 读取 summary |
 <!-- END:DATA_SOURCE_TABLE -->
 
 ## 五、核心数学模型、公式与工程假设
@@ -552,10 +552,10 @@ power-market-dashboard/
 │   ├── reporting.py                # CSV(防注入/BOM)、Excel 多表、JSON 严格化、离线 HTML 报告
 │   ├── plots.py                    # 4 张中文 Matplotlib 结果图（plot_style 不污染全局 rcParams）
 │   ├── benchmark.py                # 实跑基准引擎，同源生成全部表格、校验串与 JSON 结构
-│   └── econometrics_netload.py     # 第二轮：HAC 推断、分段供给曲线、因果滚动 z/MAD 异常与储能回测
+│   └── econometrics_netload.py     # HAC 推断、分段供给曲线、因果滚动 z/MAD 异常与储能回测
 ├── scripts/
 │   ├── export_readme_figures.py    # 生成/离线 --check 校验 JSON、16 表、102 条校验串与 4 图
-│   ├── export_round2_deepening.py  # 第二轮深化导出（JSON、05/06 中文 PNG、README 第十一章区块与 --check）
+│   ├── export_round2_deepening.py  # 深化模块导出（JSON、05/06 中文 PNG、README 第十一章区块与 --check）
 │   ├── smoke_streamlit.py          # 真实启动 streamlit 子进程做 HTTP 健康检查冒烟
 │   └── start_unix.sh / start_windows.ps1
 ├── examples/
@@ -564,7 +564,7 @@ power-market-dashboard/
 ├── tests/                          # 168 项 pytest 测试（核心 + AppTest 界面 + README/隐私一致性）
 ├── docs/
 │   ├── benchmark_results.json      # 基准实跑结构化结果快照
-│   └── images/                     # README 引用的 6 张中文 PNG 结果图（01–04 基准，05–06 第二轮深化）
+│   └── images/                     # README 引用的 6 张中文 PNG 结果图（01–04 基准，05–06 深化模块）
 ├── .github/workflows/ci.yml        # GitHub Actions：Py3.10/3.11/3.12 × ruff × pytest × examples × 双 --check × 冒烟
 ├── Dockerfile / .dockerignore      # 容器化配置（如实声明未在本机实机构建）
 ├── pyproject.toml                  # 包元数据、依赖范围、pytest 与 ruff 配置
@@ -612,11 +612,11 @@ git push -u origin main
 - 推送到 GitHub 后，仓库内置的 `.github/workflows/ci.yml` 会自动在 Ubuntu 上安装 `fonts-noto-cjk` 中文字体与依赖，运行 ruff 检查、全量 pytest、示例、README 一致性校验与 Streamlit 冒烟测试（GitHub Actions 远程运行结果需在推送后以平台实际执行结果为准，本地未在 GitHub Actions 实跑过）。
 
 <!-- ROUND2_SECTION_START -->
-## 十一、第二轮深化：Newey–West HAC 推断、分段供给曲线与因果回测
+## 十一、Newey–West HAC 推断、分段供给曲线与因果回测
 
 > **数据来源与口径声明**：以下全部数字由 `python scripts/export_round2_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 8,760 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/round2_results.json`，可用 `python scripts/export_round2_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
 >
-> **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本第二轮直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
+> **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本节直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
 
 ### 11.1 Newey–West HAC 稳健推断与伪阳性 Monte Carlo 实证
 
@@ -718,7 +718,7 @@ $$\widehat{\mathrm{Var}}_{\mathrm{HAC}}(\hat\beta) = c\,(X'X)^{-1}\left[\sum_{t=
 
 ![因果滚动动态包络异常识别与因果储能回测](docs/images/06_causal_anomaly_and_storage_backtest.png)
 
-### 11.5 如何运行第二轮深化与新增验证
+### 11.5 如何运行深化模块与新增验证
 
 ```bash
 # 运行 Streamlit 后，顶部页签切换到「6 计量稳健与因果回测」，勾选“加载计量经济学与因果回测深化分析”即可交互调参并下载 CSV/Excel/Markdown 报告
@@ -731,7 +731,7 @@ python scripts/export_round2_deepening.py
 python scripts/export_round2_deepening.py --check
 ```
 
-第二轮新增产物清单（不触碰 Round-1 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
+深化模块新增产物清单（不触碰基准模块的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
 - `power_market/econometrics_netload.py`：核心纯函数包（HAC 协方差与回归、MC 伪阳性实验、分段 hinge merit-order、Wilson 区间、因果滚动异常、因果储能回测、内存 Excel/Markdown 导出），禁 import streamlit/plotly/scipy。
 - `scripts/export_round2_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
 - `docs/round2_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
@@ -739,7 +739,7 @@ python scripts/export_round2_deepening.py --check
 <!-- ROUND2_SECTION_END -->
 
 <!-- SETTLEMENT_SECTION_START -->
-## 中长期—日前—实时三段式购电结算与损益分解（第三轮硬核增量）
+## 中长期—日前—实时三段式购电结算与损益分解
 
 > **数据口径**：演示数据（电力市场机理合成，非真实出清数据）（默认 2025 全年 8,760 点、60min）。其中日前价取自演示 `price` 列；**实时价由参数化价差模型生成（均值偏移 +10 元/MWh、标准差 40 元/MWh、固定种子 2026），属演示假设而非真实实时出清价**；若上传含 `da_price` 与 `rt_price` 两列的外部 CSV，则自动优先使用外部真实列。核心模块 `power_market/settlement.py`（纯 NumPy/pandas，禁 streamlit/plotly），单一事实源 `docs/settlement_results.json`。
 

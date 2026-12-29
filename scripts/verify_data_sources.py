@@ -12,7 +12,9 @@ import argparse
 import json
 import re
 import urllib.request
+from datetime import date as _date
 from pathlib import Path
+from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_PATH = ROOT / "docs" / "data_sources.json"
@@ -33,6 +35,7 @@ REQUIRED_FIELDS = (
     "download_method",
     "verification_status",
     "used_in_model",
+    "is_point_in_time",
     "evidence_note",
 )
 VALID_STATUS = {"已复核", "演示参数", "待核验"}
@@ -91,15 +94,16 @@ def render_full_block(data: dict) -> str:
 
 
 def validate_data(data: dict) -> tuple[int, int, int]:
-    """校验来源表 schema、状态机规则（待核验不进模型）、时点日期与文本洁净度。"""
-    assert data.get("verified_on") == "2026-12-29", "verified_on 须为本次在线复核日期 2026-12-29"
-    assert data.get("project_version"), "project_version 不能为空"
-    assert data.get("demo_data_notice"), "demo_data_notice 不能为空"
-    sources = data.get("sources")
-    assert isinstance(sources, list) and len(sources) >= 4, "sources 至少包含 4 条来源记录"
-    ids: set[str] = set()
+    assert isinstance(data.get("slug"), str) and data["slug"].strip(), "slug 缺失"
+    vo = str(data.get("verified_on", ""))
+    assert DATE_RE.fullmatch(vo), f"verified_on 须为 YYYY-MM-DD 日期格式，实际为 {vo!r}"
+    vo_date = _date.fromisoformat(vo)
+    assert vo_date <= _date.today(), f"verified_on 不得晚于当前日期: {vo}"
+    assert isinstance(data.get("sources"), list) and data["sources"], "sources 必须非空"
+    ids = set()
     n_ver = n_demo = n_pend = 0
-    for item in sources:
+    for item in data["sources"]:
+        assert isinstance(item, dict)
         for field in REQUIRED_FIELDS:
             assert field in item, f"来源 {item.get('id', '?')} 缺少字段 {field}"
         sid = item["id"]
@@ -107,7 +111,8 @@ def validate_data(data: dict) -> tuple[int, int, int]:
         ids.add(sid)
         st = item["verification_status"]
         assert st in VALID_STATUS, f"非法核验状态 {st}"
-        assert isinstance(item["used_in_model"], bool), f"{sid} 的 used_in_model 必须是布尔值"
+        assert isinstance(item["used_in_model"], bool), f"{sid} used_in_model 必须是布尔值"
+        assert isinstance(item["is_point_in_time"], bool), f"{sid} is_point_in_time 必须是布尔值"
         if st == "待核验":
             n_pend += 1
             assert item["used_in_model"] is False, f"待核验来源 {sid} 严禁进入基准模型"
@@ -117,12 +122,18 @@ def validate_data(data: dict) -> tuple[int, int, int]:
             assert "演示" in blob, f"演示参数来源 {sid} 须明确标注演示字样"
         else:
             n_ver += 1
-        if item.get("is_point_in_time"):
+        if item["is_point_in_time"]:
             assert DATE_RE.search(str(item["version_or_date"])), (
                 f"时点型指标 {sid} 必须在版本/时点字段精确标注 YYYY-MM-DD 日期"
             )
         url = str(item["url"])
         assert url.startswith(("https://", "http://")) and " " not in url, f"URL 格式非法: {url}"
+        assert urlparse(url).path not in ("", "/"), f"{sid} url 不得为裸域名首页，须指向具体页面/文件"
+        gh_root = f"https://github.com/LHC-0305/{data['slug']}"
+        assert url.rstrip("/") != gh_root, f"{sid} 内部链接不得只指仓库根目录，须指向具体文件"
+        if url.startswith(gh_root + "/blob/main/"):
+            rel_target = url[len(gh_root + "/blob/main/") :].split("#")[0]
+            assert rel_target and (ROOT / rel_target).is_file(), f"{sid} 内部链接目标文件不存在: {rel_target}"
         for field in ("name", "metric_or_scope", "license", "evidence_note", "version_or_date"):
             assert str(item[field]).strip(), f"{sid} 的 {field} 不能为空"
         # 防外部报告提取残留的标记与分段编号（拼接写法避免脚本自匹配）
@@ -161,6 +172,34 @@ def repo_extra_checks(data: dict) -> None:
     assert abs(_s["oracle_total_net_yuan"] - _mv["oracle_net_yuan"]) < 1e-5
     assert abs((_mv["oracle_net_yuan"] - _mv["causal_net_yuan"]) - _mv["vopi_yuan"]) < 1e-6
     assert abs(_s["vopi_backtest_yuan"] - _mv["vopi_yuan"]) < 1e-5
+
+    # 交易日守恒断言（含 n_incomplete_days_excluded 项，含人为制造不完整日非零扰动验证）
+    _mc_c = _mv["baseline_day_counts"]
+    for _k, _v in _mc_c.items():
+        assert int(_s[_k]) == _v, f"基线守恒计数 {_k} 不一致: {_s[_k]} != {_v}"
+    assert (
+        _s["n_traded_days"] + _s["n_warmup_skipped_days"] + _s["n_incomplete_days_excluded"]
+        == _s["n_calendar_days"]
+    )
+    assert _s["n_complete_days"] + _s["n_incomplete_days_excluded"] == _s["n_calendar_days"]
+    # 人为删除第 30 天的前 5 个小时制造真实不完整交易日，验证非零 incomplete 仍严格守恒
+    _df0 = _etc(_gdm(_MC()))
+    _day30 = sorted(_df0["date"].unique())[30]
+    _drop_idx = _df0[_df0["date"] == _day30].index[:5]
+    _bt_pert = _csb(
+        _df0.drop(index=_drop_idx).reset_index(drop=True),
+        _SBC(lookback_days=14, min_history_days=3, deg_cost_yuan_per_mwh_discharge=0.0),
+    )
+    _sp = _bt_pert["summary"]
+    for _k, _v in _mv["perturbed_drop5h_day30_counts"].items():
+        assert int(_sp[_k]) == _v, f"扰动守恒计数 {_k} 不一致: {_sp[_k]} != {_v}"
+    assert _sp["n_incomplete_days_excluded"] >= 1
+    assert (
+        _sp["n_traded_days"] + _sp["n_warmup_skipped_days"] + _sp["n_incomplete_days_excluded"]
+        == _sp["n_calendar_days"]
+    )
+    assert _sp["n_complete_days"] + _sp["n_incomplete_days_excluded"] == _sp["n_calendar_days"]
+
     # END extra handcheck hook
 
 

@@ -265,7 +265,7 @@ def test_committed_round2_json_and_readme_and_png_consistency():
     """提交的 round2_results.json 与 README 第十一章逐字校验串和两张 PNG 文件完整一致。"""
     doc = json.loads((ROOT / "docs/round2_results.json").read_text(encoding="utf-8"))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "## 十一、第二轮深化" in readme and "## 9. 第二轮深化" not in readme
+    assert "## 十一、Newey" in readme and "## 9. 第二轮深化" not in readme
     for k, v in doc["check_strings"].items():
         assert v in readme, f"缺少 check_strings[{k}]"
     for name in ("05_hac_and_merit_order_econometrics.png", "06_causal_anomaly_and_storage_backtest.png"):

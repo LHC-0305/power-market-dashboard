@@ -788,7 +788,7 @@ def render_pngs(r: dict) -> dict[str, Path]:
 
 
 def render_readme_section(r: dict) -> str:
-    """生成 README 第二轮深化实测区块（所有数字直接取自实跑字典 r，逐字字符串与 check_strings 一致）。"""
+    """生成 README 深化模块实测区块（所有数字直接取自实跑字典 r，逐字字符串与 check_strings 一致）。"""
     cs = r["check_strings"]
     hs = r["hac"]["summary"]
     mc = r["size_distortion_mc"]
@@ -851,11 +851,11 @@ def render_readme_section(r: dict) -> str:
     deg_block = "\n".join(deg_rows)
 
     return f"""{START_MARK}
-## 十一、第二轮深化：Newey–West HAC 推断、分段供给曲线与因果回测
+## 十一、Newey–West HAC 推断、分段供给曲线与因果回测
 
 > **数据来源与口径声明**：以下全部数字由 `python scripts/export_round2_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 {hs["n_obs"]:,} 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/round2_results.json`，可用 `python scripts/export_round2_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
 >
-> **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本第二轮直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
+> **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本节直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
 
 ### 11.1 Newey–West HAC 稳健推断与伪阳性 Monte Carlo 实证
 
@@ -929,7 +929,7 @@ $$\\widehat{{\\mathrm{{Var}}}}_{{\\mathrm{{HAC}}}}(\\hat\\beta) = c\\,(X'X)^{{-1
 
 ![因果滚动动态包络异常识别与因果储能回测](docs/images/{PNG2_NAME})
 
-### 11.5 如何运行第二轮深化与新增验证
+### 11.5 如何运行深化模块与新增验证
 
 ```bash
 # 运行 Streamlit 后，顶部页签切换到「6 计量稳健与因果回测」，勾选“加载计量经济学与因果回测深化分析”即可交互调参并下载 CSV/Excel/Markdown 报告
@@ -942,7 +942,7 @@ python scripts/export_round2_deepening.py
 python scripts/export_round2_deepening.py --check
 ```
 
-第二轮新增产物清单（不触碰 Round-1 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
+深化模块新增产物清单（不触碰 Round-1 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
 - `power_market/econometrics_netload.py`：核心纯函数包（HAC 协方差与回归、MC 伪阳性实验、分段 hinge merit-order、Wilson 区间、因果滚动异常、因果储能回测、内存 Excel/Markdown 导出），禁 import streamlit/plotly/scipy。
 - `scripts/export_round2_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
 - `docs/round2_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。

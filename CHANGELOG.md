@@ -19,8 +19,8 @@
   3. 修复非演示输入口径标签不一致表述：所有用户上传数据统一标注“用户上传数据（本地解析计算，真实性以原始数据源为准）”。
   4. 离线 HTML 报告性能优化（懒加载 + 参数指纹防陈旧）：默认即时生成纯统计表离线 HTML（避免每次拖动滑块重绘 4 张 Matplotlib 静态大图造成约 12–20 秒卡顿）；点击按钮后按需生成内嵌 4 张高清静态图的完整版并缓存；参数变更后自动退回当前参数的即时版，绝不误发旧参数报告。实测默认演示下修改异常阈值触发全页重跑耗时约 1.8 秒。
   5. 修复 Excel 导出 zip 封口与 JSON NaN 序列化问题，保证 `openpyxl.load_workbook` 可读且严格 JSON 解析通过。
-  6. **干净环境（未安装 scipy）全量验收抓出隐性依赖并根除**：原 `merit_order_curve` 与 Spearman 相关矩阵调用 pandas `corr(method="spearman")`，pandas 内部 `nanops.get_corr_func` 硬编码 `from scipy.stats import spearmanr`，导致仅安装 `requirements.txt`（6 个依赖、无 scipy）时抛出 `ModuleNotFoundError: No module named 'scipy'`。已改为纯 NumPy `average_ranks`（并列值平均秩）+ `pearson_corr` 自实现（数学定义与 `spearmanr` 完全一致），并加入精确手算 `5/6` 并列秩用例、与 pandas `rank().corr("pearson")` 交叉核对及 AST 级 `.corr()` 方法白名单测试，保证无 scipy 环境 134 项测试全部实测通过。
+  6. **干净环境（未安装 scipy）全量验收抓出隐性依赖并根除**：原 `merit_order_curve` 与 Spearman 相关矩阵调用 pandas `corr(method="spearman")`，pandas 内部 `nanops.get_corr_func` 硬编码 `from scipy.stats import spearmanr`，导致仅安装 `requirements.txt`（6 个依赖、无 scipy）时抛出 `ModuleNotFoundError: No module named 'scipy'`。已改为纯 NumPy `average_ranks`（并列值平均秩）+ `pearson_corr` 自实现（数学定义与 `spearmanr` 完全一致），并加入精确手算 `5/6` 并列秩用例、与 pandas `rank().corr("pearson")` 交叉核对及 AST 级 `.corr()` 方法白名单测试，保证无 scipy 环境 168 项测试全部实测通过。
 
 ### 测试与工程化
-- 共 **134 项** pytest 测试：覆盖核心公式手算对账、守恒/恒等式残差、退化输入、4 图渲染几何与警告零容忍、Streamlit AppTest 端到端交互（11 项）以及 README/JSON/代码实跑三方一致性锁、依赖 AST 反向核对、Python 3.10 语法兼容与隐私卫生扫描。
+- 当前全量 **168 项** pytest 测试（过期历史计数已校准为实跑收集数）：覆盖核心公式手算对账、守恒/恒等式残差、退化输入、4 图渲染几何与警告零容忍、Streamlit AppTest 端到端交互（11 项）以及 README/JSON/代码实跑三方一致性锁、依赖 AST 反向核对、Python 3.10 语法兼容与隐私卫生扫描。
 - 附带 GitHub Actions CI（Python 3.10/3.11/3.12 矩阵，ruff + pytest + 示例 + 离线一致性 `--check` + 真实 Streamlit HTTP 冒烟），MIT License，无 `git remote`、无落盘原始 CSV 数据文件。
