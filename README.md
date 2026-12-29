@@ -115,14 +115,17 @@ README_CONSISTENCY_CHECK_PASS: 102 check_strings + 16 contiguous tables + 4 PNG 
 | 测试文件 | 收集测试数 |
 | --- | --- |
 | `tests/test_app_ui.py` | 11 |
-| `tests/test_benchmark_and_quality.py` | 18 |
+| `tests/test_benchmark_and_quality.py` | 19 |
 | `tests/test_config_and_data.py` | 40 |
 | `tests/test_correlation_and_anomaly.py` | 21 |
+| `tests/test_data_sources.py` | 3 |
+| `tests/test_econometrics_netload.py` | 15 |
 | `tests/test_features_and_stats.py` | 20 |
 | `tests/test_readme_and_consistency.py` | 10 |
 | `tests/test_reporting_and_plots.py` | 15 |
-| `tests/test_round2_econometrics_netload.py` | 15 |
-| **合计** | **150** |
+| `tests/test_settlement.py` | 11 |
+| `tests/test_spearman_vec_perf_boundary.py` | 3 |
+| **合计** | **168** |
 
 启动后另附**真实 HTTP 冒烟测试脚本**（stdlib 启动子进程、轮询 `/_stcore/health` 与 `/` 均为 HTTP 200、确认进程持续存活后清理自身子进程树）：
 
@@ -130,6 +133,12 @@ README_CONSISTENCY_CHECK_PASS: 102 check_strings + 16 contiguous tables + 4 PNG 
 python scripts/smoke_streamlit.py --port 8518
 # 预期输出包含：STREAMLIT_SMOKE_PASS ...
 ```
+
+### 偏差考核与数据边界补充说明
+
+- 本仓当前现货电价与负荷曲线基于仓内公开算法生成的合成演示序列（非电网公司真实出清结算数据），所有基准指标与图表已标注合成数据边界。
+- **偏差考核规则缺口**：当前未纳入电力现货市场中长期/日前-实时偏差考核规则参数包（各省偏差考核豁免阈值、免考核时段与考核电价系数需以省级现货市场规则原文逐项核对后入 manifest）；在核到官方规则原文前，本仓**不编造偏差考核规则与考核系数，不在 `docs/data_sources.json` 中添加未经原文核实的偏差考核条目**。
+- 中长期合约分解曲线（现货 8760 小时逐时结算基准）与辅助服务考核细则同属后续待补一手数据缺口；补充前本仓结算/收益测算仅作方法论与统计特征演示。
 
 ### 2.3 Docker（配置已提供，未实机构建镜像）
 
@@ -217,12 +226,12 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 
 | 名称 | 指标 / 口径与数值 | 版本 / 时点 | 许可与使用限制 | 核验状态 | 进基准模型 | 来源链接 | 下载方式 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/power_market/data.py) | 运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成 |
-| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | 2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06） | 待核验：OPSD time_series 包页 Data license 栏未给出统一 CC 许可编号（许可栏为空/未填），页面注明数据来源为 ENTSO-E Transparency；底层再分发须逐项核对 ENTSO-E 及各 TSO 数据使用条款，本仓不将其标作已核开放许可 | 待核验 | 否 | [原页](https://data.open-power-system-data.org/time_series/) | 官方包说明页 https://data.open-power-system-data.org/time_series/ （页面内提供 2020-10-06 版本 CSV/ZIP 下载链接与 datapackage 元数据链接） |
+| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据｜8760 | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/power_market/data.py) | 运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成 |
+| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）｜2020-10-06 | 2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06） | 待核验：OPSD time_series 包页 Data license 栏未给出统一 CC 许可编号（许可栏为空/未填），页面注明数据来源为 ENTSO-E Transparency；底层再分发须逐项核对 ENTSO-E 及各 TSO 数据使用条款，本仓不将其标作已核开放许可 | 待核验 | 否 | [原页](https://data.open-power-system-data.org/time_series/) | 官方包说明页 https://data.open-power-system-data.org/time_series/ （页面内提供 2020-10-06 版本 CSV/ZIP 下载链接与 datapackage 元数据链接） |
 | ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 待核验：ENTSO-E Transparency Platform 采用自定义《GENERAL TERMS AND CONDITIONS》（非标准 CC0/CC BY），须注明来源、不得损害 Primary Owner 权利，免费再使用数据须逐项核对官方《List of Data available for reuse》清单 | 待核验 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) | 网页端在日前电价披露页按区域与日期筛选后导出 CSV，或注册 ENTSO-E Transparency 平台账户获取 API token 后通过官方 API 下载 |
 | gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 仅代码许可线索（风险清单记 BSD-3-Clause，仅授权客户端代码不含行情数据分发权；仓库原页待核） | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) | 用户自行按官方仓库说明安装；本仓不打包分发任何受限 ISO 原始行情数据 |
-| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 tests/test_data_sources.py 中的未来扰动不变性测试 |
-| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 causal_storage_backtest 读取 summary |
+| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程｜t 之前历史 | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 tests/test_data_sources.py 中的未来扰动不变性测试 |
+| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元｜16952.785228 | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard/blob/main/README.md) | 运行 causal_storage_backtest 读取 summary |
 <!-- END:DATA_SOURCE_TABLE -->
 
 ## 五、核心数学模型、公式与工程假设
@@ -555,7 +564,7 @@ power-market-dashboard/
 │   └── econometrics_netload.py     # HAC 推断、分段供给曲线、因果滚动 z/MAD 异常与储能回测
 ├── scripts/
 │   ├── export_readme_figures.py    # 生成/离线 --check 校验 JSON、16 表、102 条校验串与 4 图
-│   ├── export_round2_deepening.py  # 深化模块导出（JSON、05/06 中文 PNG、README 第十一章区块与 --check）
+│   ├── export_econometrics_deepening.py  # 深化模块导出（JSON、05/06 中文 PNG、README 第十一章区块与 --check）
 │   ├── smoke_streamlit.py          # 真实启动 streamlit 子进程做 HTTP 健康检查冒烟
 │   └── start_unix.sh / start_windows.ps1
 ├── examples/
@@ -611,10 +620,10 @@ git push -u origin main
 
 - 推送到 GitHub 后，仓库内置的 `.github/workflows/ci.yml` 会自动在 Ubuntu 上安装 `fonts-noto-cjk` 中文字体与依赖，运行 ruff 检查、全量 pytest、示例、README 一致性校验与 Streamlit 冒烟测试（GitHub Actions 远程运行结果需在推送后以平台实际执行结果为准，本地未在 GitHub Actions 实跑过）。
 
-<!-- ROUND2_SECTION_START -->
+<!-- ECONOMETRICS_SECTION_START -->
 ## 十一、Newey–West HAC 推断、分段供给曲线与因果回测
 
-> **数据来源与口径声明**：以下全部数字由 `python scripts/export_round2_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 8,760 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/round2_results.json`，可用 `python scripts/export_round2_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
+> **数据来源与口径声明**：以下全部数字由 `python scripts/export_econometrics_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 8,760 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/econometrics_deepening_results.json`，可用 `python scripts/export_econometrics_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
 >
 > **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本节直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
 
@@ -724,19 +733,19 @@ $$\widehat{\mathrm{Var}}_{\mathrm{HAC}}(\hat\beta) = c\,(X'X)^{-1}\left[\sum_{t=
 # 运行 Streamlit 后，顶部页签切换到「6 计量稳健与因果回测」，勾选“加载计量经济学与因果回测深化分析”即可交互调参并下载 CSV/Excel/Markdown 报告
 streamlit run app.py
 
-# 一键重算 JSON + 05/06 PNG + README 第 9 节（幂等覆盖 <!-- ROUND2_SECTION_START --> 标记区块）
-python scripts/export_round2_deepening.py
+# 一键重算 JSON + 05/06 PNG + README 第 9 节（幂等覆盖 <!-- ECONOMETRICS_SECTION_START --> 标记区块）
+python scripts/export_econometrics_deepening.py
 
-# 纯标准库离线一致性核验（无需安装 numpy/matplotlib，秒级完成，输出 ROUND2_CHECK_PASS）
-python scripts/export_round2_deepening.py --check
+# 纯标准库离线一致性核验（无需安装 numpy/matplotlib，秒级完成，输出 ECONOMETRICS_CHECK_PASS）
+python scripts/export_econometrics_deepening.py --check
 ```
 
 深化模块新增产物清单（不触碰基准模块的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
 - `power_market/econometrics_netload.py`：核心纯函数包（HAC 协方差与回归、MC 伪阳性实验、分段 hinge merit-order、Wilson 区间、因果滚动异常、因果储能回测、内存 Excel/Markdown 导出），禁 import streamlit/plotly/scipy。
-- `scripts/export_round2_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
-- `docs/round2_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
-- `tests/test_round2_econometrics_netload.py`：手算/正定性/MC 伪阳性/嵌套与反泄漏/Wilson 边界/因果篡改不变性/逐日 Oracle 不等式/UI AppTest 端到端测试。
-<!-- ROUND2_SECTION_END -->
+- `scripts/export_econometrics_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
+- `docs/econometrics_deepening_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
+- `tests/test_econometrics_netload.py`：手算/正定性/MC 伪阳性/嵌套与反泄漏/Wilson 边界/因果篡改不变性/逐日 Oracle 不等式/UI AppTest 端到端测试。
+<!-- ECONOMETRICS_SECTION_END -->
 
 <!-- SETTLEMENT_SECTION_START -->
 ## 中长期—日前—实时三段式购电结算与损益分解
@@ -780,7 +789,7 @@ python scripts/export_round2_deepening.py --check
 ```bash
 python scripts/export_settlement_analysis.py          # 实跑生成 JSON + 07/08 PNG + README 本节
 python scripts/export_settlement_analysis.py --check  # 纯标准库离线复算手算锚点与恒等式
-pytest tests/test_round3_settlement.py -q             # 核心手算/非前瞻篡改/导出/UI 测试
+pytest tests/test_settlement.py -q             # 核心手算/非前瞻篡改/导出/UI 测试
 ```
 
 **已知边界（行业口径声明）**：① 本节为**电能量批发市场三段购电成本**模型，未计入输配电价、政府性基金及附加、辅助服务分摊、容量电价补偿与各省现货规则特有的偏差考核免罚带宽；② 中长期采用差价合约（CfD）等价分解思想，用前一日同时刻负荷近似典型月度分时分解曲线；③ 单价格序列输入下的实时价差为明示演示假设，严肃回测必须上传含真实 `da_price` 与 `rt_price` 的数据。
@@ -794,23 +803,23 @@ pytest tests/test_round3_settlement.py -q             # 核心手算/非前瞻�
 - 零中长期合约对照（ml_ratio=0）时总成本为 469,889,957.82 元（注意 α=1 下 Q_DA 仍按预测申报，故非纯实时）
 <!-- SETTLEMENT_SECTION_END -->
 
-<!-- ROUND4_BENCHMARK_SECTION_START -->
-## Round-4 性能实证：Spearman 相关矩阵平均秩向量化
+<!-- SPEARMAN_VEC_BENCHMARK_SECTION_START -->
+## spearman_vec 性能实证：Spearman 相关矩阵平均秩向量化
 
-> **口径声明**：相关系数输入为随机合成电价序列（演示数据），非真实市场报价；计算结果来自真实运行。环境：16 逻辑核、Python 3.11.9、NumPy 2.4.6，3 次重复取中位数（原始秒数存 `docs/round4_benchmark_results.json`）。
+> **口径声明**：相关系数输入为随机合成电价序列（演示数据），非真实市场报价；计算结果来自真实运行。环境：4 逻辑核、Python 3.12.11、NumPy 1.26.4，3 次重复取中位数（原始秒数存 `docs/spearman_vec_benchmark_results.json`）。
 
 | 测试矩阵 | 旧逐对 dropna 循环 (s) | 新向量化 (s) | 实测提速 | 最大绝对差 | NaN 掩码一致 |
 |---|---:|---:|---:|---:|---|
-| 40 列 × 8760 行含并列值（无缺失） | 4.1864 | 0.0905 | **46.26×** | 0.00e+00 | 是 |
-| 20 列 × 8760 行含 15% 随机缺失 | 1.4966 | 0.5332 | **2.81×** | 0.00e+00 | 是 |
+| 40 列 × 8760 行含并列值（无缺失） | 3.2872 | 0.1079 | **30.46×** | 0.00e+00 | 是 |
+| 20 列 × 8760 行含 15% 随机缺失 | 1.3513 | 0.3109 | **4.35×** | 0.00e+00 | 是 |
 
 - **方法不变**：严格保留成对非缺失（pairwise complete）口径、`min_periods` 阈值、平均秩处理并列值（ties）与常数列返回 NaN 规则；仍用纯 NumPy Pearson 计算秩相关，不引入 `scipy.stats.spearmanr` 依赖。
 - **优化本质**：消除 `k(k+1)/2` 次重复 DataFrame 双列切片、`dropna` 与重复 `average_ranks` 排序，改为预取数组/布尔掩码并仅对无缺失路径预计算一次秩向量。
 
-![P6 Round-4 Spearman 基准](docs/images/round4_performance_benchmark.png)
+![Spearman 向量化性能基准](docs/images/spearman_vec_performance.png)
 
 ```bash
-python scripts/export_round4_benchmark.py
-python scripts/export_round4_benchmark.py --check
+python scripts/export_spearman_vec_benchmark.py
+python scripts/export_spearman_vec_benchmark.py --check
 ```
-<!-- ROUND4_BENCHMARK_SECTION_END -->
+<!-- SPEARMAN_VEC_BENCHMARK_SECTION_END -->

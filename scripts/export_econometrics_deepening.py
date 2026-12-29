@@ -1,8 +1,8 @@
-"""导出第二轮计量经济学与因果回测深化的结果 JSON、2 张中文结果图与 README 实测区块。
+"""导出计量经济学深化计量经济学与因果回测深化的结果 JSON、2 张中文结果图与 README 实测区块。
 
 用法：
-    python scripts/export_round2_deepening.py          # 实跑核心模块，重写 round2_results.json、05/06 PNG 与 README 深化区块
-    python scripts/export_round2_deepening.py --check  # 纯标准库离线核验（不 import numpy/pandas/matplotlib），秒级退出
+    python scripts/export_econometrics_deepening.py          # 实跑核心模块，重写 econometrics_deepening_results.json、05/06 PNG 与 README 深化区块
+    python scripts/export_econometrics_deepening.py --check  # 纯标准库离线核验（不 import numpy/pandas/matplotlib），秒级退出
 """
 
 from __future__ import annotations
@@ -18,12 +18,12 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 DOCS_DIR = REPO_ROOT / "docs"
-JSON_PATH = DOCS_DIR / "round2_results.json"
+JSON_PATH = DOCS_DIR / "econometrics_deepening_results.json"
 README_PATH = REPO_ROOT / "README.md"
 PNG1_NAME = "05_hac_and_merit_order_econometrics.png"
 PNG2_NAME = "06_causal_anomaly_and_storage_backtest.png"
-START_MARK = "<!-- ROUND2_SECTION_START -->"
-END_MARK = "<!-- ROUND2_SECTION_END -->"
+START_MARK = "<!-- ECONOMETRICS_SECTION_START -->"
+END_MARK = "<!-- ECONOMETRICS_SECTION_END -->"
 
 # 禁词片段全部运行时拼接，避免本脚本字面量触发仓库自扫描测试
 _FORBIDDEN_PARTS = (
@@ -263,7 +263,7 @@ def compute_results() -> dict:
     w00_lo, w00_hi = wilson_interval(0, 100)
 
     payload = {
-        "schema_version": "round2.1",
+        "schema_version": "econometrics.1",
         "data_label": DEMO_DATA_LABEL,
         "params_note": "所有模型参数与演示数据均由代码固定参数生成；合成数据非任何省份真实出清结果。",
         "hac": {
@@ -853,7 +853,7 @@ def render_readme_section(r: dict) -> str:
     return f"""{START_MARK}
 ## 十一、Newey–West HAC 推断、分段供给曲线与因果回测
 
-> **数据来源与口径声明**：以下全部数字由 `python scripts/export_round2_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 {hs["n_obs"]:,} 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/round2_results.json`，可用 `python scripts/export_round2_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
+> **数据来源与口径声明**：以下全部数字由 `python scripts/export_econometrics_deepening.py` 在本仓库默认**机理合成演示数据**（60 分钟颗粒度、365 天共 {hs["n_obs"]:,} 点，非任何省份真实出清数据）上实跑生成，完整机器可读结果存于 `docs/econometrics_deepening_results.json`，可用 `python scripts/export_econometrics_deepening.py --check`（纯标准库、无需科学计算包）离线核验。
 >
 > **方法升级定位**：原版方法边界已诚实披露“OLS 标准误未做 HAC 自相关/异方差修正、t 值可能偏乐观”与“merit-order 仅用线性/分箱、异常检测为全样本静态 MAD/阈值、缺少严格非前瞻回测”。本节直接补齐这四块方法短板，全部用纯 NumPy/pandas 实现，新增运行依赖为 **0**。
 
@@ -935,23 +935,23 @@ $$\\widehat{{\\mathrm{{Var}}}}_{{\\mathrm{{HAC}}}}(\\hat\\beta) = c\\,(X'X)^{{-1
 # 运行 Streamlit 后，顶部页签切换到「6 计量稳健与因果回测」，勾选“加载计量经济学与因果回测深化分析”即可交互调参并下载 CSV/Excel/Markdown 报告
 streamlit run app.py
 
-# 一键重算 JSON + 05/06 PNG + README 第 9 节（幂等覆盖 <!-- ROUND2_SECTION_START --> 标记区块）
-python scripts/export_round2_deepening.py
+# 一键重算 JSON + 05/06 PNG + README 第 9 节（幂等覆盖 <!-- ECONOMETRICS_SECTION_START --> 标记区块）
+python scripts/export_econometrics_deepening.py
 
-# 纯标准库离线一致性核验（无需安装 numpy/matplotlib，秒级完成，输出 ROUND2_CHECK_PASS）
-python scripts/export_round2_deepening.py --check
+# 纯标准库离线一致性核验（无需安装 numpy/matplotlib，秒级完成，输出 ECONOMETRICS_CHECK_PASS）
+python scripts/export_econometrics_deepening.py --check
 ```
 
 深化模块新增产物清单（不触碰 Round-1 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
 - `power_market/econometrics_netload.py`：核心纯函数包（HAC 协方差与回归、MC 伪阳性实验、分段 hinge merit-order、Wilson 区间、因果滚动异常、因果储能回测、内存 Excel/Markdown 导出），禁 import streamlit/plotly/scipy。
-- `scripts/export_round2_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
-- `docs/round2_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
-- `tests/test_round2_econometrics_netload.py`：手算/正定性/MC 伪阳性/嵌套与反泄漏/Wilson 边界/因果篡改不变性/逐日 Oracle 不等式/UI AppTest 端到端测试。
+- `scripts/export_econometrics_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
+- `docs/econometrics_deepening_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
+- `tests/test_econometrics_netload.py`：手算/正定性/MC 伪阳性/嵌套与反泄漏/Wilson 边界/因果篡改不变性/逐日 Oracle 不等式/UI AppTest 端到端测试。
 {END_MARK}"""
 
 
 def update_readme_block(section_md: str) -> None:
-    """幂等替换 README 中 ROUND2_SECTION 标记区块；不存在则追加到文末。"""
+    """幂等替换 README 中 ECONOMETRICS_SECTION 标记区块；不存在则追加到文末。"""
     text = README_PATH.read_text(encoding="utf-8")
     if START_MARK in text and END_MARK in text:
         i0 = text.index(START_MARK)
@@ -966,12 +966,12 @@ def check_existing() -> int:
     """纯标准库离线核验 JSON 数学恒等式、check_strings 在 README 中逐字存在、PNG 头与体积、隐私禁词。"""
     errors: list[str] = []
     if not JSON_PATH.exists():
-        print(f"ROUND2_CHECK_FAIL: 缺少 {JSON_PATH}")
+        print(f"ECONOMETRICS_CHECK_FAIL: 缺少 {JSON_PATH}")
         return 1
     try:
         r = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     except Exception as exc:
-        print(f"ROUND2_CHECK_FAIL: JSON 解析失败 {exc}")
+        print(f"ECONOMETRICS_CHECK_FAIL: JSON 解析失败 {exc}")
         return 1
 
     # 严格 JSON 无 NaN/Infinity
@@ -1081,7 +1081,7 @@ def check_existing() -> int:
     else:
         readme = README_PATH.read_text(encoding="utf-8")
         if START_MARK not in readme or END_MARK not in readme:
-            errors.append("README 缺少 ROUND2 标记区块")
+            errors.append("README 缺少 ECONOMETRICS 标记区块")
         else:
             block = readme[readme.index(START_MARK) : readme.index(END_MARK)]
             bad = _contains_forbidden(block)
@@ -1104,12 +1104,12 @@ def check_existing() -> int:
                 errors.append(f"图片头无效或体积异常小：{fn} ({len(raw)} bytes)")
 
     if errors:
-        print("ROUND2_CHECK_FAIL:")
+        print("ECONOMETRICS_CHECK_FAIL:")
         for e in errors:
             print(" -", e)
         return 1
     print(
-        f"ROUND2_CHECK_PASS: HAC identity + MC size ({mc['ols_mean_rejection_rate'] * 100:.2f}% -> {mc['hac_mean_rejection_rate'] * 100:.2f}%) "
+        f"ECONOMETRICS_CHECK_PASS: HAC identity + MC size ({mc['ols_mean_rejection_rate'] * 100:.2f}% -> {mc['hac_mean_rejection_rate'] * 100:.2f}%) "
         f"+ merit-order nested & Wilson bins + causal storage conservation & {len(r['check_strings'])} check_strings + 2 PNG verified"
     )
     return 0
@@ -1117,7 +1117,7 @@ def check_existing() -> int:
 
 def main() -> int:
     """CLI 入口：`--check` 纯标准库只读核验；默认实跑导出并幂等更新 README。"""
-    parser = argparse.ArgumentParser(description="导出第二轮计量与因果回测深化结果或执行离线核验")
+    parser = argparse.ArgumentParser(description="导出计量经济学深化计量与因果回测深化结果或执行离线核验")
     parser.add_argument("--check", action="store_true", help="纯标准库离线核验，不写任何文件")
     args = parser.parse_args()
     if args.check:

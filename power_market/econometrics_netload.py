@@ -890,7 +890,7 @@ def causal_vs_oracle_vopi_by_uncertainty_proxy(
     }
 
 
-def build_round2_excel_bytes(
+def build_econometrics_excel_bytes(
     hac_features: pd.DataFrame,
     merit_bins: pd.DataFrame,
     neg_price_bins: pd.DataFrame,
@@ -938,7 +938,7 @@ def build_round2_excel_bytes(
     return buf.getvalue()
 
 
-def build_round2_markdown_report(
+def build_econometrics_markdown_report(
     hac_res: dict[str, Any],
     size_mc: dict[str, Any],
     merit_res: dict[str, Any],

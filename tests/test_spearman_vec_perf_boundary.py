@@ -1,4 +1,4 @@
-"""P6 Round-4 Spearman 相关矩阵向量化与旧参考一致性测试。"""
+"""P6 spearman_vec Spearman 相关矩阵向量化与旧参考一致性测试。"""
 
 from __future__ import annotations
 
@@ -58,10 +58,10 @@ def test_spearman_pairwise_missing_matches_reference():
     np.testing.assert_allclose(got.to_numpy(), ref.to_numpy(), atol=1e-12, equal_nan=True)
 
 
-def test_round4_benchmark_offline_check():
-    """export_round4_benchmark.py --check 离线返回码 0。"""
+def test_spearman_vec_benchmark_offline_check():
+    """export_spearman_vec_benchmark.py --check 离线返回码 0。"""
     proc = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/export_round4_benchmark.py"), "--check"],
+        [sys.executable, str(ROOT / "scripts/export_spearman_vec_benchmark.py"), "--check"],
         capture_output=True,
         text=True,
         timeout=60,

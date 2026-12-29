@@ -732,7 +732,7 @@ def replay_day_chart(replay: dict[str, Any]) -> go.Figure:
 
 
 # ---------------------------------------------------------------------------
-# Round-2 interactive charts (HAC / piecewise merit-order / causal backtests)
+# econometrics interactive charts (HAC / piecewise merit-order / causal backtests)
 # All numeric series passed here are computed by power_market.econometrics_netload.
 # ---------------------------------------------------------------------------
 

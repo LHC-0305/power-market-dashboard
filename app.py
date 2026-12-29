@@ -41,8 +41,8 @@ from power_market.data import (
 )
 from power_market.econometrics_netload import (
     StorageBacktestConfig,
-    build_round2_excel_bytes,
-    build_round2_markdown_report,
+    build_econometrics_excel_bytes,
+    build_econometrics_markdown_report,
     causal_mad_and_floor_diagnostic,
     causal_rolling_price_anomaly,
     causal_storage_backtest,
@@ -562,7 +562,7 @@ ols_candidates = [c for c in ("load", "pv", "wind", "net_load") if c in df.colum
 
 @st.cache_data(show_spinner=False)
 def _cached_r2_hac(frame: pd.DataFrame, max_lag: int) -> dict:
-    """缓存第二轮 HAC 回归结果（只计算一次，不污染全局状态）。"""
+    """缓存计量经济学深化 HAC 回归结果（只计算一次，不污染全局状态）。"""
     return fit_ols_hac(frame, max_lag=max_lag)
 
 
@@ -1059,7 +1059,7 @@ with tab5:
 
 
 with tab6:
-    st.subheader("计量稳健与因果回测（第二轮深化）")
+    st.subheader("计量稳健与因果回测（计量经济学深化深化）")
     st.caption(
         f"当前数据口径：{badge}｜全部指标由 `power_market.econometrics_netload` 纯函数实时计算，与核心基准分离。"
     )
@@ -1158,29 +1158,29 @@ with tab6:
             ]
         )
         csv_b = summary_rows.to_csv(index=False).encode("utf-8-sig")
-        xlsx_b = build_round2_excel_bytes(
+        xlsx_b = build_econometrics_excel_bytes(
             ft, merit_res["binned_curve"], neg_res["bins"], storage_res["daily"], summary_rows
         )
-        md_txt = build_round2_markdown_report(
+        md_txt = build_econometrics_markdown_report(
             hac_res, mc_res, merit_res, neg_res, storage_res, badge, mad_res=mad_res
         )
         d_r2a, d_r2b, d_r2c = st.columns(3)
         with d_r2a:
             st.download_button(
-                "下载深化页汇总 CSV", data=csv_b, file_name="round2_summary.csv", mime="text/csv"
+                "下载深化页汇总 CSV", data=csv_b, file_name="econometrics_summary.csv", mime="text/csv"
             )
         with d_r2b:
             st.download_button(
                 "下载深化页多表 Excel",
                 data=xlsx_b,
-                file_name="round2_econometrics.xlsx",
+                file_name="econometrics_econometrics.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             )
         with d_r2c:
             st.download_button(
                 "下载深化页 Markdown 报告",
                 data=md_txt.encode("utf-8"),
-                file_name="round2_report.md",
+                file_name="econometrics_report.md",
                 mime="text/markdown",
             )
 

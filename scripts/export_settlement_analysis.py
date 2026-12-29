@@ -388,7 +388,7 @@ def render_section_md(r: dict[str, Any]) -> str:
     a("```bash")
     a("python scripts/export_settlement_analysis.py          # 实跑生成 JSON + 07/08 PNG + README 本节")
     a("python scripts/export_settlement_analysis.py --check  # 纯标准库离线复算手算锚点与恒等式")
-    a("pytest tests/test_round3_settlement.py -q             # 核心手算/非前瞻篡改/导出/UI 测试")
+    a("pytest tests/test_settlement.py -q             # 核心手算/非前瞻篡改/导出/UI 测试")
     a("```")
     a("")
     a(

@@ -1,0 +1,58 @@
+{
+  "data_label": "相关系数输入为随机合成电价序列（演示数据），非真实市场报价；计算结果来自真实运行",
+  "env": {
+    "python": "3.12.11",
+    "platform": "Linux-4.19.0-gvisor-x86_64-with-glibc2.35",
+    "logical_cpus": 4,
+    "numpy": "1.26.4",
+    "measured_at": "2026-12-29T23:55:01+08:00",
+    "thread_env": {
+      "OPENBLAS_NUM_THREADS": null,
+      "MKL_NUM_THREADS": null,
+      "NUMBA_NUM_THREADS": null
+    },
+    "numba": null
+  },
+  "cases": [
+    {
+      "key": "ties",
+      "label": "40 列 × 8760 行含并列值（无缺失）",
+      "nan_frac": 0.0,
+      "legacy_runs_s": [
+        2.7666070079994824,
+        3.2871681759997955,
+        4.026492777000385
+      ],
+      "legacy_median_s": 3.2871681759997955,
+      "new_runs_s": [
+        0.1540843020002285,
+        0.10791620700001658,
+        0.086981578000632
+      ],
+      "new_median_s": 0.10791620700001658,
+      "speedup": 30.460375391059568,
+      "max_abs_diff": 0.0,
+      "nan_mask_identical": true
+    },
+    {
+      "key": "missing",
+      "label": "20 列 × 8760 行含 15% 随机缺失",
+      "nan_frac": 0.14930936073059362,
+      "legacy_runs_s": [
+        1.462162590999469,
+        1.3512786850005796,
+        0.9026200069993138
+      ],
+      "legacy_median_s": 1.3512786850005796,
+      "new_runs_s": [
+        0.3422633110003517,
+        0.3109381119993486,
+        0.27987396200023795
+      ],
+      "new_median_s": 0.3109381119993486,
+      "speedup": 4.345812342886453,
+      "max_abs_diff": 0.0,
+      "nan_mask_identical": true
+    }
+  ]
+}

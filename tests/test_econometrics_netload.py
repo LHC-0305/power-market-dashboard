@@ -1,4 +1,4 @@
-"""第二轮深化核心模块与界面的单元测试（手算 HAC、PSD、MC、守恒、因果与导出一致性）。"""
+"""计量经济学深化深化核心模块与界面的单元测试（手算 HAC、PSD、MC、守恒、因果与导出一致性）。"""
 
 from __future__ import annotations
 
@@ -26,8 +26,8 @@ from power_market.config import DEMO_DATA_LABEL, MarketConfig
 from power_market.data import generate_demo_market
 from power_market.econometrics_netload import (
     StorageBacktestConfig,
-    build_round2_excel_bytes,
-    build_round2_markdown_report,
+    build_econometrics_excel_bytes,
+    build_econometrics_markdown_report,
     causal_mad_and_floor_diagnostic,
     causal_rolling_price_anomaly,
     causal_storage_backtest,
@@ -246,7 +246,7 @@ def test_excel_and_markdown_exports_in_memory(demo_df: pd.DataFrame):
     neg = net_load_negative_price_bins(demo_df)
     stg = causal_storage_backtest(demo_df)
     mad = causal_mad_and_floor_diagnostic(demo_df)
-    xlsx_b = build_round2_excel_bytes(
+    xlsx_b = build_econometrics_excel_bytes(
         hac_res["feature_table"],
         merit["binned_curve"],
         neg["bins"],
@@ -256,16 +256,16 @@ def test_excel_and_markdown_exports_in_memory(demo_df: pd.DataFrame):
     assert isinstance(xlsx_b, bytes) and len(xlsx_b) > 5000
     wb = load_workbook(BytesIO(xlsx_b), read_only=True)
     assert len(wb.sheetnames) == 5
-    md = build_round2_markdown_report(hac_res, mc, merit, neg, stg, DEMO_DATA_LABEL, mad_res=mad)
+    md = build_econometrics_markdown_report(hac_res, mc, merit, neg, stg, DEMO_DATA_LABEL, mad_res=mad)
     assert "| 变量 |" in md and f"{stg['summary']['causal_total_net_yuan']:,.2f}" in md
     assert "10 月负电价识别" in md
 
 
-def test_committed_round2_json_and_readme_and_png_consistency():
-    """提交的 round2_results.json 与 README 第十一章逐字校验串和两张 PNG 文件完整一致。"""
-    doc = json.loads((ROOT / "docs/round2_results.json").read_text(encoding="utf-8"))
+def test_committed_econometrics_json_and_readme_and_png_consistency():
+    """提交的 econometrics_deepening_results.json 与 README 第十一章逐字校验串和两张 PNG 文件完整一致。"""
+    doc = json.loads((ROOT / "docs/econometrics_deepening_results.json").read_text(encoding="utf-8"))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "## 十一、Newey" in readme and "## 9. 第二轮深化" not in readme
+    assert "## 十一、Newey" in readme and "## 9. 计量经济学深化深化" not in readme
     for k, v in doc["check_strings"].items():
         assert v in readme, f"缺少 check_strings[{k}]"
     for name in ("05_hac_and_merit_order_econometrics.png", "06_causal_anomaly_and_storage_backtest.png"):
@@ -273,10 +273,10 @@ def test_committed_round2_json_and_readme_and_png_consistency():
         assert p.stat().st_size > 50_000 and f"docs/images/{name}" in readme
 
 
-def test_round2_export_offline_check_subprocess_exit_zero():
+def test_econometrics_export_offline_check_subprocess_exit_zero():
     """纯标准库 --check 子进程退出码为 0 且不产生新文件。"""
     res = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/export_round2_deepening.py"), "--check"],
+        [sys.executable, str(ROOT / "scripts/export_econometrics_deepening.py"), "--check"],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -284,10 +284,10 @@ def test_round2_export_offline_check_subprocess_exit_zero():
         env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"},
     )
     assert res.returncode == 0, f"{res.stdout}\n{res.stderr}"
-    assert "ROUND2_CHECK_PASS" in res.stdout
+    assert "ECONOMETRICS_CHECK_PASS" in res.stdout
 
 
-def test_app_ui_round2_tab_lazy_toggle_and_exports():
+def test_app_ui_econometrics_tab_lazy_toggle_and_exports():
     """默认收起时保持原 9 指标 5 下载；展开后指标与核心实时重算一致、新增 3 个可用下载按钮。"""
     from streamlit.testing.v1 import AppTest
 

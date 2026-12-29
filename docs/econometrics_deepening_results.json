@@ -1,5 +1,5 @@
 {
-  "schema_version": "round2.1",
+  "schema_version": "econometrics.1",
   "data_label": "演示数据（电力市场机理合成，非真实出清数据）",
   "params_note": "所有模型参数与演示数据均由代码固定参数生成；合成数据非任何省份真实出清结果。",
   "hac": {

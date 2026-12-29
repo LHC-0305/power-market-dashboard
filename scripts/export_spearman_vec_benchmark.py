@@ -1,4 +1,4 @@
-"""Round-4 P6 Spearman 相关矩阵向量化基准（旧版源码内嵌自包含，离线 --check）。"""
+"""spearman_vec P6 Spearman 相关矩阵向量化基准（旧版源码内嵌自包含，离线 --check）。"""
 
 from __future__ import annotations  # noqa: E402
 
@@ -16,11 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-JSON_PATH = ROOT / "docs" / "round4_benchmark_results.json"
-PNG_PATH = ROOT / "docs" / "images" / "round4_performance_benchmark.png"
+JSON_PATH = ROOT / "docs" / "spearman_vec_benchmark_results.json"
+PNG_PATH = ROOT / "docs" / "images" / "spearman_vec_performance.png"
 README_PATH = ROOT / "README.md"
-START_MARK = "<!-- ROUND4_BENCHMARK_SECTION_START -->"
-END_MARK = "<!-- ROUND4_BENCHMARK_SECTION_END -->"
+START_MARK = "<!-- SPEARMAN_VEC_BENCHMARK_SECTION_START -->"
+END_MARK = "<!-- SPEARMAN_VEC_BENCHMARK_SECTION_END -->"
 
 
 def _clean(obj: Any) -> Any:
@@ -107,7 +107,7 @@ def _median(xs: list[float]) -> float:
 
 
 def _upsert_readme(text: str, block: str) -> str:
-    """幂等替换或追加 README 中的 Round-4 基准区块（保持 LF 换行）。"""
+    """幂等替换或追加 README 中的 spearman_vec 基准区块（保持 LF 换行）。"""
     text = text.replace("\r\n", "\n")
     if START_MARK in text and END_MARK in text:
         i = text.index(START_MARK)
@@ -145,12 +145,12 @@ def _check_common(render_section_fn) -> list[str]:
     res = json.loads(JSON_PATH.read_text(encoding="utf-8"))
     rm = README_PATH.read_text(encoding="utf-8")
     if START_MARK not in rm or END_MARK not in rm:
-        errs.append("README 缺少 ROUND4_BENCHMARK 区块标记")
+        errs.append("README 缺少 SPEARMAN_VEC_BENCHMARK 区块标记")
     else:
         i = rm.index(START_MARK)
         j = rm.index(END_MARK) + len(END_MARK)
         if rm[i:j] != render_section_fn(res):
-            errs.append("README Round-4 基准区块与 JSON 重渲染结果不一致")
+            errs.append("README spearman_vec 基准区块与 JSON 重渲染结果不一致")
     if PNG_PATH.stat().st_size < 10_000:
         errs.append(f"PNG 文件过小（{PNG_PATH.stat().st_size} 字节）")
     return errs
@@ -247,12 +247,12 @@ def _run_bench() -> dict[str, Any]:
 
 
 def _render_section(res: dict[str, Any]) -> str:
-    """渲染 P6 README Round-4 区块。"""
+    """渲染 P6 README spearman_vec 区块。"""
     lines = [
         START_MARK,
-        "## Round-4 性能实证：Spearman 相关矩阵平均秩向量化",
+        "## spearman_vec 性能实证：Spearman 相关矩阵平均秩向量化",
         "",
-        f"> **口径声明**：{res['data_label']}。环境：{res['env']['logical_cpus']} 逻辑核、Python {res['env']['python']}、NumPy {res['env']['numpy']}，3 次重复取中位数（原始秒数存 `docs/round4_benchmark_results.json`）。",
+        f"> **口径声明**：{res['data_label']}。环境：{res['env']['logical_cpus']} 逻辑核、Python {res['env']['python']}、NumPy {res['env']['numpy']}，3 次重复取中位数（原始秒数存 `docs/spearman_vec_benchmark_results.json`）。",
         "",
         "| 测试矩阵 | 旧逐对 dropna 循环 (s) | 新向量化 (s) | 实测提速 | 最大绝对差 | NaN 掩码一致 |",
         "|---|---:|---:|---:|---:|---|",
@@ -267,11 +267,11 @@ def _render_section(res: dict[str, Any]) -> str:
         "仍用纯 NumPy Pearson 计算秩相关，不引入 `scipy.stats.spearmanr` 依赖。",
         "- **优化本质**：消除 `k(k+1)/2` 次重复 DataFrame 双列切片、`dropna` 与重复 `average_ranks` 排序，改为预取数组/布尔掩码并仅对无缺失路径预计算一次秩向量。",
         "",
-        "![P6 Round-4 Spearman 基准](docs/images/round4_performance_benchmark.png)",
+        "![Spearman 向量化性能基准](docs/images/spearman_vec_performance.png)",
         "",
         "```bash",
-        "python scripts/export_round4_benchmark.py",
-        "python scripts/export_round4_benchmark.py --check",
+        "python scripts/export_spearman_vec_benchmark.py",
+        "python scripts/export_spearman_vec_benchmark.py --check",
         "```",
         END_MARK,
     ]
@@ -360,7 +360,7 @@ def main() -> int:
         for e in errs:
             print("[FAIL]", e)
         if not errs:
-            print("[OK] P6 Round-4 基准 JSON / README / PNG 离线一致性通过。")
+            print("[OK] Spearman 向量化基准 JSON / README / PNG 离线一致性通过。")
         return 1 if errs else 0
     res = _clean(_run_bench())
     _write_json_png_readme(res, _render_png, _render_section)
@@ -368,7 +368,7 @@ def main() -> int:
     for e in errs:
         print("[FAIL]", e)
     if not errs:
-        print("[OK] P6 Round-4 基准已写出：加速比", [round(c["speedup"], 2) for c in res["cases"]])
+        print("[OK] Spearman 向量化基准已写出：加速比", [round(c["speedup"], 2) for c in res["cases"]])
     return 1 if errs else 0
 
 

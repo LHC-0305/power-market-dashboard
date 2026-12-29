@@ -41,7 +41,7 @@ jobs:
       - name: Offline README and benchmark consistency check
         run: |
           python scripts/export_readme_figures.py --check
-          python scripts/export_round4_benchmark.py --check
-          python scripts/export_round2_deepening.py --check
+          python scripts/export_spearman_vec_benchmark.py --check
+          python scripts/export_econometrics_deepening.py --check
       - name: Live Streamlit HTTP smoke test
         run: python scripts/smoke_streamlit.py --port 8518
