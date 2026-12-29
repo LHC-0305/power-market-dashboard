@@ -222,6 +222,7 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 | ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0） | 已复核 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) |
 | gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 【红线】客户端代码许可证（常见为 BSD 类）仅授权代码本身，绝不等于各 ISO 底层电价数据的分发许可；具体代码许可证原文本次未核到 | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) |
 | Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
+| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
 <!-- END:DATA_SOURCE_TABLE -->
 
 ## 五、核心数学模型、公式与工程假设

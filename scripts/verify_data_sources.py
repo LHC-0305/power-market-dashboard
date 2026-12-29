@@ -140,6 +140,28 @@ def repo_extra_checks(data: dict) -> None:
     for sid in ("opsd_time_series_official", "entsoe_transparency_source", "gridstatus_code_vs_data_license"):
         assert by_id[sid]["used_in_model"] is False
 
+    # BEGIN extra handcheck hook
+    import sys as _sys
+
+    if str(ROOT) not in _sys.path:
+        _sys.path.insert(0, str(ROOT))
+    from power_market.config import MarketConfig as _MC
+    from power_market.data import generate_demo_market as _gdm
+    from power_market.econometrics_netload import StorageBacktestConfig as _SBC
+    from power_market.econometrics_netload import causal_storage_backtest as _csb
+    from power_market.features import ensure_time_columns as _etc
+
+    _bt = _csb(
+        _etc(_gdm(_MC())), _SBC(lookback_days=14, min_history_days=3, deg_cost_yuan_per_mwh_discharge=0.0)
+    )
+    _s = _bt["summary"]
+    _mv = {s["id"]: s for s in data["sources"]}["causal_vopi_information_value_hand_check"]["model_values"]
+    assert abs(_s["causal_total_net_yuan"] - _mv["causal_net_yuan"]) < 1e-5
+    assert abs(_s["oracle_total_net_yuan"] - _mv["oracle_net_yuan"]) < 1e-5
+    assert abs((_mv["oracle_net_yuan"] - _mv["causal_net_yuan"]) - _mv["vopi_yuan"]) < 1e-6
+    assert abs(_s["vopi_backtest_yuan"] - _mv["vopi_yuan"]) < 1e-5
+    # END extra handcheck hook
+
 
 def _replace_or_insert_block(readme_text: str, full_block: str, anchor_h2: str) -> str:
     """若 README 已有标记块则原地替换；否则插入指定 H2 小节末尾（幂等）。"""

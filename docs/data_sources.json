@@ -78,6 +78,26 @@
       "verification_status": "演示参数",
       "used_in_model": true,
       "evidence_note": "causal_rolling_price_anomaly 内部均值与标准差由 s.shift(1).rolling(window) 计算，时点 t 基线不含 t 及未来价格；预热期 z=NaN 且标记恒 False。测试通过将未来价格放大数十倍验证历史因果 z 与标记完全不变，而静态全样本 global_z 随之改变（证明检验灵敏，属模型演示回测验证方法）。"
+    },
+    {
+      "id": "causal_vopi_information_value_hand_check",
+      "name": "因果储能信息价值 VOPI 手算对账（全知上界减因果净收益）",
+      "metric_or_scope": "全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元",
+      "value": 16952.785228,
+      "unit": "元/年（VOPI 信息价值）",
+      "source_org": "power_market.econometrics_netload.causal_storage_backtest",
+      "url": "https://github.com/LHC-0305/power-market-dashboard",
+      "version_or_date": "v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0)",
+      "license": "MIT License（演示数据回测对账）",
+      "download_method": "运行 causal_storage_backtest 读取 summary",
+      "verification_status": "演示参数",
+      "used_in_model": false,
+      "evidence_note": "手算对账：因果策略只用过去 14 天历史排程实现 362 个交易日的净收益 160,719.49 元（日均 443.98 元），全知事后 Oracle 为 177,672.28 元（日均 490.81 元），因果策略净收益捕获率 90.4584%；二者差值 16,952.79 元为不可预知的实时价格信息价值，逐日最大超额（因果-全知）= 0.0 元。本结果基于 100% 合成电价演示序列，不代表真实市场收益。",
+      "model_values": {
+        "causal_net_yuan": 160719.494388,
+        "oracle_net_yuan": 177672.279616,
+        "vopi_yuan": 16952.785228
+      }
     }
   ]
 }
