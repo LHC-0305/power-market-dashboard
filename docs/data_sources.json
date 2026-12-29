@@ -58,11 +58,11 @@
       "source_org": "gridstatus 开源社区（客户端）与各北美 ISO/市场运营商（底层数据权利方）",
       "url": "https://github.com/gridstatus/gridstatus",
       "version_or_date": "仓库持续更新（本次未核特定 commit）",
-      "license": "【红线】客户端代码许可证（常见为 BSD 类）仅授权代码本身，绝不等于各 ISO 底层电价数据的分发许可；具体代码许可证原文本次未核到",
+      "license": "仅代码许可线索（风险清单记 BSD-3-Clause，仅授权客户端代码不含行情数据分发权；仓库原页待核）",
       "download_method": "用户自行按官方仓库说明安装；本仓不打包分发任何受限 ISO 原始行情数据",
       "verification_status": "待核验",
       "used_in_model": false,
-      "evidence_note": "本次 web_fetch 打开 github.com 仓库页被合规策略拦截，未能直接核对仓库 LICENSE 原文，故标待核验、不进模型；重点声明：即使代码为宽松开源许可，将各 ISO 原始行情打包再分发仍须单独核对各 ISO 数据使用条款（部分要求注册、禁止商业再分发）。"
+      "evidence_note": "数据包风险清单记录 gridstatus 代码许可为 BSD-3-Clause（仅代码许可）。即使代码为 BSD-3-Clause 宽松许可，该许可也只覆盖客户端代码本身，绝不授予各 ISO 底层电价/负荷数据的再分发权；打包或公开分发各 ISO 原始行情仍须单独核对各 ISO 数据使用条款（部分要求注册或禁止商业再分发）。本次 web_fetch 打开仓库 LICENSE 原页被访问策略拦截未直接核到原文，故标待核验、不进模型（used_in_model=False），本仓不打包任何受限 ISO 原始行情。"
     },
     {
       "id": "walkforward_causal_proof",

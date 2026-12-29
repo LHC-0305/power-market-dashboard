@@ -215,14 +215,14 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 > **数据口径与演示占比说明**：内置默认 8760 小时电价/负荷序列为 100% 机理合成演示数据（非中国现货市场真实出清价，中国暂无全国统一免登录 CC BY 现货 8760 CSV 官方包）；外部真实 8760 候选源仅作参考列出，未混入默认模型。
 > **核验状态说明**：`已复核` 表示于 2026-12-29 在线打开官方来源页核对过原文文号、数值或许可条款；`演示参数` 表示模型人为设定的演示假设（非外部实测事实）；`待核验` 表示外部线索尚未核到官方原页原文，强制不进入基准模型。
 
-| 名称 | 指标 / 口径与数值 | 版本 / 时点 | 许可与使用限制 | 核验状态 | 进基准模型 | 来源链接 |
-| --- | --- | --- | --- | --- | --- | --- |
-| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
-| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | Package version 2020-10-06（官方页标注 latest） | OPSD 数据包条款与底层 TSO/电力交易所数据条款并存（本次已核数据范围说明页，具体再分发许可细则下载前须按页面逐项核对） | 已复核 | 否 | [原页](https://data.open-power-system-data.org/time_series/) |
-| ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0） | 已复核 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) |
-| gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 【红线】客户端代码许可证（常见为 BSD 类）仅授权代码本身，绝不等于各 ISO 底层电价数据的分发许可；具体代码许可证原文本次未核到 | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) |
-| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
-| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
+| 名称 | 指标 / 口径与数值 | 版本 / 时点 | 许可与使用限制 | 核验状态 | 进基准模型 | 来源链接 | 下载方式 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成 |
+| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | Package version 2020-10-06（官方页标注 latest） | OPSD 数据包条款与底层 TSO/电力交易所数据条款并存（本次已核数据范围说明页，具体再分发许可细则下载前须按页面逐项核对） | 已复核 | 否 | [原页](https://data.open-power-system-data.org/time_series/) | 从官方页面下载 CSV 包自行清洗（本仓不分发外部原始数据） |
+| ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0） | 已复核 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) | 注册账号登录官方平台查询 Day-ahead Prices 或按合规 API 文档请求 |
+| gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 仅代码许可线索（风险清单记 BSD-3-Clause，仅授权客户端代码不含行情数据分发权；仓库原页待核） | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) | 用户自行按官方仓库说明安装；本仓不打包分发任何受限 ISO 原始行情数据 |
+| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 tests/test_data_sources.py 中的未来扰动不变性测试 |
+| 因果储能信息价值 VOPI 手算对账（全知上界减因果净收益） | 全年因果储能净收益 160,719.494388 元 vs 全知 Oracle 净收益 177,672.279616 元，差额 VOPI = 177672.279616 - 160719.494388 = 16,952.785228 元（16952.785228 元/年（VOPI 信息价值）） | v0.1 默认 MarketConfig 与 StorageBacktestConfig(14,3,0) | MIT License（演示数据回测对账） | 演示参数 | 否 | [原页](https://github.com/LHC-0305/power-market-dashboard) | 运行 causal_storage_backtest 读取 summary |
 <!-- END:DATA_SOURCE_TABLE -->
 
 ## 五、核心数学模型、公式与工程假设
