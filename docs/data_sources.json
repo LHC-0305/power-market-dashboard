@@ -1,0 +1,83 @@
+{
+  "slug": "power-market-dashboard",
+  "project_version": "0.1",
+  "verified_on": "2026-12-29",
+  "demo_data_notice": "内置默认 8760 小时电价/负荷序列为 100% 机理合成演示数据（非中国现货市场真实出清价，中国暂无全国统一免登录 CC BY 现货 8760 CSV 官方包）；外部真实 8760 候选源仅作参考列出，未混入默认模型。",
+  "sources": [
+    {
+      "id": "in_repo_8760_synthetic_main",
+      "name": "仓内默认 8760 小时电力市场基准序列（机理合成演示数据）",
+      "metric_or_scope": "默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据",
+      "value": 8760,
+      "unit": "小时（365 个完整日，演示占比 100%）",
+      "source_org": "本仓数据生成器（power_market 合成机理模型）",
+      "url": "https://github.com/LHC-0305/power-market-dashboard",
+      "version_or_date": "v0.1 当前默认基准配置",
+      "license": "MIT License（合成演示数据，可复算可修改参数）",
+      "download_method": "运行 examples/01_quickstart_analysis.py 或 MarketConfig() 默认接口生成",
+      "verification_status": "演示参数",
+      "used_in_model": true,
+      "evidence_note": "中国当前没有全国统一、免登录、CC BY 许可的省级现货连续 8760 电价 CSV 官方打包源（现货行情受各省电力交易中心信息披露及商业数据协议约束），故仓内默认序列明确为 100% 机理合成演示，首屏与报告均带演示标注。"
+    },
+    {
+      "id": "opsd_time_series_official",
+      "name": "Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源）",
+      "metric_or_scope": "OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）",
+      "value": "2020-10-06",
+      "unit": "数据包版本（DOI 10.25832/time_series/2020-10-06）",
+      "source_org": "Open Power System Data（欧洲开源电力数据平台，原始来自 ENTSO-E Transparency 及交易所）",
+      "url": "https://data.open-power-system-data.org/time_series/",
+      "version_or_date": "Package version 2020-10-06（官方页标注 latest）",
+      "license": "OPSD 数据包条款与底层 TSO/电力交易所数据条款并存（本次已核数据范围说明页，具体再分发许可细则下载前须按页面逐项核对）",
+      "download_method": "从官方页面下载 CSV 包自行清洗（本仓不分发外部原始数据）",
+      "verification_status": "已复核",
+      "used_in_model": false,
+      "evidence_note": "web_fetch 直接打开官方页核实：最新包版本 2020-10-06、32 个欧洲国家、小时分辨率、时间跨度 2015–2020 年中，字段如 DE_LU_price_day_ahead 等直接链向 ENTSO-E Transparency。本仓默认模型未混入欧洲价格，避免不同市场口径误比。"
+    },
+    {
+      "id": "entsoe_transparency_source",
+      "name": "ENTSO-E Transparency 日前电价官方披露平台",
+      "metric_or_scope": "欧洲电力现货日前出清价格官方披露入口（小时级及以上）",
+      "value": null,
+      "unit": "",
+      "source_org": "ENTSO-E（欧洲输电系统运营商联盟）",
+      "url": "https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show",
+      "version_or_date": "平台持续披露（使用时按具体日期区间筛选）",
+      "license": "需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0）",
+      "download_method": "注册账号登录官方平台查询 Day-ahead Prices 或按合规 API 文档请求",
+      "verification_status": "已复核",
+      "used_in_model": false,
+      "evidence_note": "该官方链接作为数据来源超链接出现在已复核的 OPSD 官方页面中，平台域名与路径真实有效；数据使用受平台注册与披露条款约束，不进本仓默认基准模型。"
+    },
+    {
+      "id": "gridstatus_code_vs_data_license",
+      "name": "gridstatus Python 客户端（代码许可与底层数据许可区分）",
+      "metric_or_scope": "访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索）",
+      "value": null,
+      "unit": "",
+      "source_org": "gridstatus 开源社区（客户端）与各北美 ISO/市场运营商（底层数据权利方）",
+      "url": "https://github.com/gridstatus/gridstatus",
+      "version_or_date": "仓库持续更新（本次未核特定 commit）",
+      "license": "【红线】客户端代码许可证（常见为 BSD 类）仅授权代码本身，绝不等于各 ISO 底层电价数据的分发许可；具体代码许可证原文本次未核到",
+      "download_method": "用户自行按官方仓库说明安装；本仓不打包分发任何受限 ISO 原始行情数据",
+      "verification_status": "待核验",
+      "used_in_model": false,
+      "evidence_note": "本次 web_fetch 打开 github.com 仓库页被合规策略拦截，未能直接核对仓库 LICENSE 原文，故标待核验、不进模型；重点声明：即使代码为宽松开源许可，将各 ISO 原始行情打包再分发仍须单独核对各 ISO 数据使用条款（部分要求注册、禁止商业再分发）。"
+    },
+    {
+      "id": "walkforward_causal_proof",
+      "name": "Walk-Forward / 因果滚动回放无未来函数验证方法",
+      "metric_or_scope": "因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程",
+      "value": "t 之前历史",
+      "unit": "信息集边界（无未来数据）",
+      "source_org": "本仓 power_market/econometrics_netload.py",
+      "url": "https://github.com/LHC-0305/power-market-dashboard",
+      "version_or_date": "v0.1 当前实现",
+      "license": "MIT License（验证方法说明）",
+      "download_method": "运行 tests/test_data_sources.py 中的未来扰动不变性测试",
+      "verification_status": "演示参数",
+      "used_in_model": true,
+      "evidence_note": "causal_rolling_price_anomaly 内部均值与标准差由 s.shift(1).rolling(window) 计算，时点 t 基线不含 t 及未来价格；预热期 z=NaN 且标记恒 False。测试通过将未来价格放大数十倍验证历史因果 z 与标记完全不变，而静态全样本 global_z 随之改变（证明检验灵敏，属模型演示回测验证方法）。"
+    }
+  ]
+}

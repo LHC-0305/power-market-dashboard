@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-EXPECTED_TEST_COUNT = 165
+EXPECTED_TEST_COUNT = 168
 
 
 CORE_THIRD_PARTY_ALLOWED = {"numpy", "pandas", "matplotlib", "openpyxl"}

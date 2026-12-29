@@ -11,7 +11,7 @@
 
 > 面向电力现货交易复盘与新能源收益分析的纯 Python 数据分析看板：围绕**现货电价时序与峰谷价差、午间“鸭子曲线”与价格热力图、新能源捕获电价与收益折让、净负荷—电价 Merit-order 关系、相关与 OLS 回归、多维稳健异常日识别与分位数回放**构建完整闭环。
 >
-> **当前版本**：`0.1` ｜ **测试规模**：**165 项**全部通过 ｜ **开源协议**：MIT ｜ **Python**：`>=3.10`（实测 3.11 与 CI 3.10/3.11/3.12 矩阵配置）｜ **运行依赖**：仅 6 个主流科学计算/Web 包（`numpy`、`pandas`、`streamlit`、`plotly`、`matplotlib`、`openpyxl`），**不依赖 scipy / sklearn / statsmodels**。
+> **当前版本**：`0.1` ｜ **测试规模**：**168 项**全部通过 ｜ **开源协议**：MIT ｜ **Python**：`>=3.10`（实测 3.11 与 CI 3.10/3.11/3.12 矩阵配置）｜ **运行依赖**：仅 6 个主流科学计算/Web 包（`numpy`、`pandas`、`streamlit`、`plotly`、`matplotlib`、`openpyxl`），**不依赖 scipy / sklearn / statsmodels**。
 
 ---
 
@@ -89,7 +89,7 @@ streamlit run app.py
 # 安装开发依赖（含 pytest 与 ruff）
 pip install -r requirements-dev.txt
 
-# 运行全部 165 项测试（含核心计算、恒等式对账、Streamlit AppTest 端到端界面测试、README 与隐私卫生锁）
+# 运行全部 168 项测试（含核心计算、恒等式对账、Streamlit AppTest 端到端界面测试、README 与隐私卫生锁）
 pytest
 
 # 代码静态检查与格式检查（CI 同步执行）
@@ -201,6 +201,28 @@ docker run --rm -p 8501:8501 power-market-dashboard:0.1
 - 上传 CSV 清洗后缺失、重复时间戳、非数值、负功率坏值等处理情况均在页面“清洗报告”与“警告”中如实展示，绝不静默丢弃数据。
 
 ---
+
+### 8760 数据源边界与 Walk-Forward 无未来函数证明（2026-12-29 核验补充）
+
+1. **内置 8760 为 100% 机理合成演示数据**：本仓默认基准中的全年 8,760 小时电价/负荷/新能源曲线全部由仓内机理模型生成（**合成演示占比 100%**）。**中国目前没有全国统一、免登录、CC BY 许可的省级现货连续 8760 电价 CSV 官方打包下载源**，真实各省现货出清电价需经各省电力交易中心信息披露或授权商业数据接口获取并遵守使用条款。外部候选源中：OPSD 小时级包（版本 `2020-10-06`，32 个欧洲国家，DOI `10.25832/time_series/2020-10-06`）与 ENTSO-E Transparency 为已核官方页面/链接，但属欧洲市场数据且受底层披露/再分发条款约束；`gridstatus` 的**代码开源许可不等于底层 ISO 数据分发许可**（本次仓库页未核到原文标待核验）。上述外部源均**未混入**默认模型。
+2. **Walk-Forward / 因果滚动无未来函数证明（可测试复现）**：
+   - **因果滚动异常基线**：`causal_rolling_price_anomaly` 对时点 `t` 的均值与标准差严格使用 `s.shift(1).rolling(window)`，即只读取 `[t - window, t - 1]` 历史价格，**当前时点价格自身与未来价格均不进入基线**；预热期样本不足时 `causal_z = NaN`、`causal_flag = False`（不伪造异常分数）。作为对照，全样本静态基准 `global_z` 使用了未来均值方差，仅作非前瞻对照展示。
+   - **未来价格扰动不变性检验（自动测试断言）**：构造 40 天小时价格序列，将第 20 天之后全部历史价格剧烈篡改（乘以 10 并加 5,000），对比篡改前后前 20 天（含时点 t 本身）的输出：因果 `causal_z` 与 `causal_flag` **逐点完全不变**（`equal_nan=True` 且 `atol=0` 级一致），而全样本静态 `global_z` 显著改变（证明测试具备鉴别能力而非恒等空测）。
+   - **因果储能回测**：`causal_storage_backtest` 每日排程只使用过去最近 `lookback_days` 个**完整已发生交易日**的同时段均价（默认回看 14 天，最小历史 3 天），当日未来价格不用于排程；回测满足交易日守恒 `n_calendar_days = n_traded_days + n_warmup_skipped_days + n_incomplete_days_excluded` 以及逐日收益不超过事后全知上界 `causal_net_yuan <= oracle_net_yuan`。
+
+<!-- BEGIN:DATA_SOURCE_TABLE -->
+<!-- 本表由 scripts/verify_data_sources.py 根据 docs/data_sources.json 自动生成，请勿手改。 -->
+> **数据口径与演示占比说明**：内置默认 8760 小时电价/负荷序列为 100% 机理合成演示数据（非中国现货市场真实出清价，中国暂无全国统一免登录 CC BY 现货 8760 CSV 官方包）；外部真实 8760 候选源仅作参考列出，未混入默认模型。
+> **核验状态说明**：`已复核` 表示于 2026-12-29 在线打开官方来源页核对过原文文号、数值或许可条款；`演示参数` 表示模型人为设定的演示假设（非外部实测事实）；`待核验` 表示外部线索尚未核到官方原页原文，强制不进入基准模型。
+
+| 名称 | 指标 / 口径与数值 | 版本 / 时点 | 许可与使用限制 | 核验状态 | 进基准模型 | 来源链接 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 仓内默认 8760 小时电力市场基准序列（机理合成演示数据） | 默认演示电价、负荷与新能源出力序列——100% 机理合成生成，非中国电力市场真实出清价格或实测调度数据（8760 小时（365 个完整日，演示占比 100%）） | v0.1 当前默认基准配置 | MIT License（合成演示数据，可复算可修改参数） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
+| Open Power System Data (OPSD) 小时级电力时间序列包（外部真实参考源） | OPSD time_series 数据包：覆盖 32 个欧洲国家的日前电价、负荷、风电与光伏出力，小时级分辨率（2015 年至 2020 年中）（2020-10-06 数据包版本（DOI 10.25832/time_series/2020-10-06）） | Package version 2020-10-06（官方页标注 latest） | OPSD 数据包条款与底层 TSO/电力交易所数据条款并存（本次已核数据范围说明页，具体再分发许可细则下载前须按页面逐项核对） | 已复核 | 否 | [原页](https://data.open-power-system-data.org/time_series/) |
+| ENTSO-E Transparency 日前电价官方披露平台 | 欧洲电力现货日前出清价格官方披露入口（小时级及以上） | 平台持续披露（使用时按具体日期区间筛选） | 需注册平台账户获取 API token 并遵守 ENTSO-E 及各 TSO 数据披露使用条款（许可非自动 CC0） | 已复核 | 否 | [原页](https://transparency.entsoe.eu/transmission-domain/r2/dayAheadPrices/show) |
+| gridstatus Python 客户端（代码许可与底层数据许可区分） | 访问北美 ISO/电力市场公开行情的第三方客户端库（外部工具线索） | 仓库持续更新（本次未核特定 commit） | 【红线】客户端代码许可证（常见为 BSD 类）仅授权代码本身，绝不等于各 ISO 底层电价数据的分发许可；具体代码许可证原文本次未核到 | 待核验 | 否 | [原页](https://github.com/gridstatus/gridstatus) |
+| Walk-Forward / 因果滚动回放无未来函数验证方法 | 因果滚动 z-score 仅用 shift(1) 历史窗口；因果储能回测仅用过去 N 个完整交易日均价排程（t 之前历史 信息集边界（无未来数据）） | v0.1 当前实现 | MIT License（验证方法说明） | 演示参数 | 是 | [原页](https://github.com/LHC-0305/power-market-dashboard) |
+<!-- END:DATA_SOURCE_TABLE -->
 
 ## 五、核心数学模型、公式与工程假设
 
@@ -538,7 +560,7 @@ power-market-dashboard/
 ├── examples/
 │   ├── 01_quickstart_analysis.py   # 5 分钟跑通默认基准核心分析与手算对账（只打印不落盘）
 │   └── 02_upload_clean_and_anomaly.py  # 构造脏 CSV → 清洗守恒 → 异常回放 → 导出验证
-├── tests/                          # 165 项 pytest 测试（核心 + AppTest 界面 + README/隐私一致性）
+├── tests/                          # 168 项 pytest 测试（核心 + AppTest 界面 + README/隐私一致性）
 ├── docs/
 │   ├── benchmark_results.json      # 基准实跑结构化结果快照
 │   └── images/                     # README 引用的 6 张中文 PNG 结果图（01–04 基准，05–06 第二轮深化）
