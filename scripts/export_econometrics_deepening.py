@@ -942,7 +942,7 @@ python scripts/export_econometrics_deepening.py
 python scripts/export_econometrics_deepening.py --check
 ```
 
-深化模块新增产物清单（不触碰 Round-1 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
+深化模块新增产物清单（不触碰 Baseline 的 `benchmark_results.json`、原 4 张 `FIG_FILENAMES` 与原 `--check`）：
 - `power_market/econometrics_netload.py`：核心纯函数包（HAC 协方差与回归、MC 伪阳性实验、分段 hinge merit-order、Wilson 区间、因果滚动异常、因果储能回测、内存 Excel/Markdown 导出），禁 import streamlit/plotly/scipy。
 - `scripts/export_econometrics_deepening.py`：实跑导出与纯标准库 `--check` 核验器。
 - `docs/econometrics_deepening_results.json`：上述全部实跑指标、三组未来数据篡改验证结果与 `check_strings` 的单一事实源。
@@ -1132,7 +1132,7 @@ def main() -> int:
     if code != 0:
         return code
     print(
-        f"Exported {JSON_PATH.name}, {paths['png1'].name}, {paths['png2'].name} and updated README round-2 section."
+        f"Exported {JSON_PATH.name}, {paths['png1'].name}, {paths['png2'].name} and updated README econometrics section."
     )
     return 0
 

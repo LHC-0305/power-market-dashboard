@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-EXPECTED_TEST_COUNT = 168
+EXPECTED_TEST_COUNT = 175
 
 
 CORE_THIRD_PARTY_ALLOWED = {"numpy", "pandas", "matplotlib", "openpyxl"}
@@ -122,7 +122,7 @@ def test_core_package_ast_separation_docstrings_and_py310_syntax():
 
     py_files = sorted(pkg_dir.glob("*.py"))
 
-    assert len(py_files) == 12, f"核心包模块数预期 12，实际 {len(py_files)}"
+    assert len(py_files) == 13, f"核心包模块数预期 13，实际 {len(py_files)}"
 
     missing_docs: list[str] = []
 

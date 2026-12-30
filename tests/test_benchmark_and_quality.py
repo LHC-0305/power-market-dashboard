@@ -73,8 +73,8 @@ def test_run_benchmark_json_strictly_serializable_without_nan(benchmark):
 def test_core_package_never_imports_streamlit_or_plotly_and_never_calls_rcdefaults():
     files = sorted(CORE_DIR.glob("*.py"))
     assert (
-        len(files) == 12
-    )  # __init__, config, data, features, stats, correlation, anomaly, reporting, plots, benchmark, econometrics_netload, settlement
+        len(files) == 13
+    )  # __init__, config, data, features, stats, correlation, anomaly, reporting, plots, benchmark, econometrics_netload, settlement, deviation_rules
     for p in files:
         src = p.read_text(encoding="utf-8")
         tree = ast.parse(src, filename=str(p))

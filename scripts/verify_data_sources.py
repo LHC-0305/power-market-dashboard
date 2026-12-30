@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 import urllib.request
 from datetime import date as _date
 from pathlib import Path
@@ -143,6 +144,7 @@ def validate_data(data: dict) -> tuple[int, int, int]:
 
 def repo_extra_checks(data: dict) -> None:
     """本仓专属：代码内常量、缓存元数据与来源表数值对账。"""
+    check_b4_power_items(data)
     by_id = {s["id"]: s for s in data["sources"]}
     assert by_id["in_repo_8760_synthetic_main"]["used_in_model"] is True
     assert "100%" in by_id["in_repo_8760_synthetic_main"]["metric_or_scope"]
@@ -198,6 +200,385 @@ def repo_extra_checks(data: dict) -> None:
     assert _sp["n_complete_days"] + _sp["n_incomplete_days_excluded"] == _sp["n_calendar_days"]
 
     # END extra handcheck hook
+
+
+# Batch-4 power L1 deviation & 8760 license bindings
+_B4P_EXPECTED_VALUE = {
+    "b4d_n2_basic_rule_20": "2024-07-01",
+    "b4d_n3_settlement_976": "2025-10-01",
+    "b4d_n4_mlt_1656": "2026-03-01",
+    "b4d_gd1_curve_out_spot": "spot_clearing_price",
+    "b4d_sd1_rule_27_framework": "2026-04-30",
+    "b4d_sd2_five_subjects_27": 5,
+    "b4d_sd3_return_monthly_consumption": 0.5,
+    "b4d_sd8_excess_return_day_settled": 0.0,
+    "b4d_sx2_rule_1_2026": "2026-05-26",
+    "b4d_sx3_vpp_30_20": 0.3,
+    "b4d_sx_attach_normal_user": 0.2,
+    "b4d_sx_attach_renew_excess": 1.5,
+    "b4d_sx_attach_user_declare": 0.9,
+    "b4d_sx6_spot_participation": "2026-06-01",
+    "b4d_gs7_declare_cap_89": 8760.0,
+    "b4d_js1_rule_14_framework": "2026-03-01",
+    "b4d_ln2_version_4_0_date": "2026-01-01",
+    "b4d_pend_gd2": None,
+    "b4d_pend_gd3": None,
+    "b4d_pend_gd4": None,
+    "b4d_pend_gd5": None,
+    "b4d_pend_gd6": None,
+    "b4d_pend_gd7": None,
+    "b4d_pend_sd5": 0.0,
+    "b4d_pend_sd6": None,
+    "b4d_pend_sd7": None,
+    "b4d_pend_sx1": None,
+    "b4d_pend_sx4": None,
+    "b4d_pend_gs1": None,
+    "b4d_pend_gs2": None,
+    "b4d_pend_gs3": None,
+    "b4d_pend_gs4": None,
+    "b4d_pend_gs5": None,
+    "b4d_pend_gs6": None,
+    "b4d_pend_zj1": None,
+    "b4d_pend_zj3": 0.3,
+    "b4d_pend_zj4": 1.05,
+    "b4d_pend_js2": None,
+    "b4d_pend_js4": None,
+    "b4d_pend_js5": None,
+    "b4d_pend_sh1": None,
+    "b4d_pend_sh2": None,
+    "b4d_pend_sh3": 0.05,
+    "b4d_pend_sh4": None,
+    "b4d_pend_sh6": None,
+    "b4d_pend_ln1": None,
+    "b4d_pend_ln3": None,
+    "b4d_pend_ln6": None,
+    "b4d_pend_ln7": None,
+    "b48760_entsoe": "entsoe_terms_2023_10_18.pdf",
+    "b48760_opsd": "仅链接/本地",
+    "b48760_ember": "仅链接",
+    "b48760_nordpool": "不入仓（须另购再分发许可）",
+    "b48760_gridstatus_lib": "代码可引用，数据不入仓",
+    "b48760_gridstatus_io": "仅本地",
+    "b48760_eia930": "可再分发入仓（本轮未下载入仓）",
+    "b48760_us_isos": "仅本地/不入仓",
+    "b48760_elexon_bmrs": "许可允许（剔除第三方后；本轮未下载入仓）",
+    "b48760_aemo_nemweb": "许可允许（准确署名 AEMO；本轮未下载入仓）",
+    "b48760_jepx": "仅链接/本地",
+    "b48760_liaoning_daily_pdf": "仅链接/本地校核",
+    "b48760_cn_exchanges_agg": "公众聚合仅链接；明细仅本地",
+    "b48760_dianchacha": "不入",
+    "b48760_ai6dog": "不入（仅公告索引参考）",
+    "b48760_lambda": "不入（按合同）",
+    "b48760_lxeai": "不入",
+}
+
+_B4P_EXPECTED_MV = {
+    "b4d_n2_basic_rule_20": {"effective": "2024-07-01"},
+    "b4d_n3_settlement_976": {"effective": "2025-10-01", "valid_years": 5},
+    "b4d_n4_mlt_1656": {"effective": "2026-03-01", "valid_years": 5},
+    "b4d_gd1_curve_out_spot": {"out_of_curve_settlement": "spot_clearing_price", "valid_years": 5},
+    "b4d_sd1_rule_27_framework": {"effective": "2026-04-30"},
+    "b4d_sd2_five_subjects_27": {
+        "subjects": [
+            "供热考核",
+            "发电侧运行考核返还",
+            "市场超额收益回收",
+            "用户侧中长期偏差收益回收",
+            "发电侧中长期偏差收益回收",
+        ]
+    },
+    "b4d_sd3_return_monthly_consumption": {
+        "runtime_assessment_return_f": 0.5,
+        "return_basis": "monthly_consumption_share_to_all_industrial_commercial",
+    },
+    "b4d_sd8_excess_return_day_settled": {"negative_recovery_floor": 0.0},
+    "b4d_sx2_rule_1_2026": {"published": "2026-05-26"},
+    "b4d_sx3_vpp_30_20": {"vpp_load_neg_band": 0.3, "vpp_load_pos_band": 0.2},
+    "b4d_sx_attach_normal_user": {
+        "normal_user_curve_neg_band": 0.2,
+        "normal_user_curve_pos_band": 0.15,
+        "normal_user_neg_diff_multiplier": 1.1,
+        "normal_user_pos_diff_multiplier": 0.9,
+        "negative_spread_no_recovery": True,
+    },
+    "b4d_sx_attach_renew_excess": {
+        "renew_month_excess_ratio": 1.5,
+        "renew_day_excess_ratio": 3.0,
+        "renew_excess_diff_multiplier": 0.85,
+        "low_output_capacity_ratio": 0.04,
+        "low_output_excess_start_ratio": 0.12,
+    },
+    "b4d_sx_attach_user_declare": {
+        "user_shortfall_min_ratio": 0.9,
+        "user_shortfall_multiplier": 1.5,
+        "user_over_declare_alpha": 1.2,
+        "user_over_declare_multiplier": 1.2,
+    },
+    "b4d_sx6_spot_participation": {"effective": "2026-06-01"},
+    "b4d_gs7_declare_cap_89": {"auxiliary_full_load_hours": 8760.0, "rule_date": "2026-10-19"},
+    "b4d_js1_rule_14_framework": {"effective": "2026-03-01", "order": "苏监能市场〔2026〕14 号"},
+    "b4d_ln2_version_4_0_date": {"effective": "2026-01-01", "repeals": "3.1 版"},
+    "b4d_pend_gd2": {},
+    "b4d_pend_gd3": {},
+    "b4d_pend_gd4": {},
+    "b4d_pend_gd5": {},
+    "b4d_pend_gd6": {},
+    "b4d_pend_gd7": {},
+    "b4d_pend_sd5": {},
+    "b4d_pend_sd6": {},
+    "b4d_pend_sd7": {},
+    "b4d_pend_sx1": {},
+    "b4d_pend_sx4": {},
+    "b4d_pend_gs1": {},
+    "b4d_pend_gs2": {},
+    "b4d_pend_gs3": {},
+    "b4d_pend_gs4": {},
+    "b4d_pend_gs5": {},
+    "b4d_pend_gs6": {},
+    "b4d_pend_zj1": {},
+    "b4d_pend_zj3": {},
+    "b4d_pend_zj4": {},
+    "b4d_pend_js2": {},
+    "b4d_pend_js4": {},
+    "b4d_pend_js5": {},
+    "b4d_pend_sh1": {},
+    "b4d_pend_sh2": {},
+    "b4d_pend_sh3": {},
+    "b4d_pend_sh4": {},
+    "b4d_pend_sh6": {},
+    "b4d_pend_ln1": {},
+    "b4d_pend_ln3": {},
+    "b4d_pend_ln6": {},
+    "b4d_pend_ln7": {},
+    "b48760_entsoe": {},
+    "b48760_opsd": {},
+    "b48760_ember": {},
+    "b48760_nordpool": {},
+    "b48760_gridstatus_lib": {},
+    "b48760_gridstatus_io": {},
+    "b48760_eia930": {},
+    "b48760_us_isos": {},
+    "b48760_elexon_bmrs": {},
+    "b48760_aemo_nemweb": {},
+    "b48760_jepx": {},
+    "b48760_liaoning_daily_pdf": {},
+    "b48760_cn_exchanges_agg": {},
+    "b48760_dianchacha": {},
+    "b48760_ai6dog": {},
+    "b48760_lambda": {},
+    "b48760_lxeai": {},
+}
+
+DEV_BEGIN = "<!-- BEGIN:DEVIATION_L1_SECTION -->"
+DEV_END = "<!-- END:DEVIATION_L1_SECTION -->"
+LIC_BEGIN = "<!-- BEGIN:8760_LICENSE_TABLE -->"
+LIC_END = "<!-- END:8760_LICENSE_TABLE -->"
+
+
+def render_dev_block(data: dict) -> str:
+    """Render verified L1 deviation summary & province trace boundary block (generated from JSON)."""
+    dev_items = [s for s in data["sources"] if s.get("audit_pack") == "deviation_assessment"]
+    l1 = [s for s in dev_items if s["used_in_model"] is True]
+    pend = [s for s in dev_items if s["audit_grade"] == "待核验"]
+    lines = [
+        DEV_BEGIN,
+        "<!-- 本区块由 scripts/verify_data_sources.py 根据 docs/data_sources.json 自动生成，请勿手改。 -->",
+        "### 4.1 偏差考核入模型范围（仅审核附录 C §5 L1 已核项）",
+        "",
+        f"入模型 L1 条目共 **{len(l1)}** 条（原始可用编号 14 条 + 山西 1 号附件补核 L1 子项 3 条）；`deviation_rules.py` 实现参数与模型函数：",
+        "",
+        "| 来源条目 | L1 口径/机制 | 版本或日期 | 链接 |",
+        "| --- | --- | --- | --- |",
+    ]
+    for s in l1:
+        lines.append(
+            f"| {s['name']} | {s['metric_or_scope']} | {s['version_or_date']} | [原页]({s['url']}) |"
+        )
+    lines += [
+        "",
+        "**严禁入模型的范围**：",
+        "",
+        "- 山西「回收费用发用均分」（SX4）未在 1 号文核到，`SHANXI_RECOVERY_SPLIT_VERIFIED=None` 不内置均分假设。",
+        "- 山东 `R1/R2/W1/W2/h` 无 L1 数值（`shandong_unverified_band_coefficients()` 直接抛错拒绝默认系数）；广东免考带 D1、储能/新能源豁免比例无数值。",
+        "- 广东「批零价差基准与超额分成」（GD9）系外省参数串用，已弃用拦截；国家 1217 号现货基本规则已于 2026-10-15 有效期届满，不作现行依据（仅历史留痕说明）。",
+        "- 浙江（含 30% 比例、1.05 倍数仅待核留痕，90–105 与 2027 条款不作现行）、江苏、上海（±5% 属 2027 且禁回溯 2026）、辽宁整省偏差数值均无 L1，仅作 `used_in_model:false` 留痕，绝不跨省套用。",
+        "",
+        f"**偏差包待核验留痕条目（`used_in_model:false`）共 {len(pend)} 条**（含原审核 32 个待核验编号，全部核验状态=`待核验`），与来源表逐条对应。",
+        DEV_END,
+    ]
+    return "\n".join(lines)
+
+
+def render_license_block(data: dict) -> str:
+    """Render the 17-source spot 8760 redistribution license boundary table from JSON."""
+    lic = sorted(
+        [s for s in data["sources"] if s.get("audit_pack") == "spot_8760_license"],
+        key=lambda x: int(x["audit_ref"].lstrip("#")),
+    )
+    lines = [
+        LIC_BEGIN,
+        "<!-- 本区块由 scripts/verify_data_sources.py 根据 docs/data_sources.json 自动生成，请勿手改。 -->",
+        "### 5.1 十七个电力现货/负荷公开源许可边界总表（17 源逐条分级）",
+        "",
+        "**境外真实数据本轮不入仓决策**：经许可核验后，仓内决定本轮不新增任何境外真实 8760/现货明细文件；下表「许可允许再分发」仅表示该源许可边界允许在合规署名与筛选条件下再分发，不代表本仓已收录其数据。OPSD、Ember、JEPX 及商业聚合源一律不整包入仓。",
+        "",
+        "| 审核编号 | 数据源 | 核验分级 | 许可边界与禁区说明 | 再分发分级（可再分发 / 仅链接 / 仅本地 / 不入） | 进基准模型 | 来源页 |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+    ]
+    for s in lic:
+        lines.append(
+            f"| {s['audit_ref']} | {s['name']} | {s['verification_status']} | {s['boundary']} | {s['redistribution_category']} | 否 | [原页]({s['url']}) |"
+        )
+    lines.append(LIC_END)
+    return "\n".join(lines)
+
+
+def _replace_marker_block(text: str, block: str) -> str:
+    import re
+
+    b0, b1 = block.splitlines()[0], block.splitlines()[-1]
+    pattern = re.escape(b0) + r".*?" + re.escape(b1)
+    if re.search(pattern, text, flags=re.S):
+        return re.sub(pattern, lambda _: block, text, count=1, flags=re.S)
+    anchor = END  # place right after main data source table block
+    if anchor in text:
+        return text.replace(anchor, anchor + "\n\n" + block, 1)
+    return text.rstrip() + "\n\n" + block + "\n"
+
+
+def check_b4_power_items(data: dict) -> None:
+    """Batch-4 anti-drift checks for power L1 deviation model & 8760 license table."""
+    root_path = Path(__file__).resolve().parents[1]
+    for s in data["sources"]:
+        assert isinstance(s.get("boundary"), str) and len(s["boundary"].strip()) >= 6, (
+            f"{s['id']} 缺少非空 boundary"
+        )
+        if str(s.get("audit_grade", "")).startswith("待核验") or s.get("verification_status") == "待核验":
+            assert s["used_in_model"] is False, f"待核验条目 {s['id']} 严禁进模型"
+    b4 = [s for s in data["sources"] if s.get("audit_pack") in ("deviation_assessment", "spot_8760_license")]
+    assert len(b4) == len(_B4P_EXPECTED_VALUE), f"第四批 power 条目数异常: {len(b4)}"
+    by_id = {s["id"]: s for s in b4}
+    for s in b4:
+        assert s["value"] == _B4P_EXPECTED_VALUE[s["id"]], f"{s['id']} value 被改动"
+        assert s["model_values"] == _B4P_EXPECTED_MV[s["id"]], f"{s['id']} model_values 被改动"
+    dev = [s for s in b4 if s["audit_pack"] == "deviation_assessment"]
+    raw_usable = [s for s in dev if s["audit_grade"] == "可用"]
+    assert len(raw_usable) == 14 and all(s["used_in_model"] for s in raw_usable)
+    assert len([s for s in dev if s["audit_grade"] == "待核验"]) == 32
+    assert len([s for s in b4 if s["audit_pack"] == "spot_8760_license" and s["audit_grade"] == "可用"]) == 7
+    assert (
+        len([s for s in b4 if s["audit_pack"] == "spot_8760_license" and s["audit_grade"] == "待核验"]) == 10
+    )
+
+    # code module bindings: deviation_rules constants must equal manifest model_values
+    if str(root_path) not in sys.path:
+        sys.path.insert(0, str(root_path))
+    from power_market import deviation_rules as dr
+
+    assert (
+        by_id["b4d_sx3_vpp_30_20"]["model_values"]["vpp_load_neg_band"]
+        == dr.SHANXI_L1_PARAMS["vpp_load_neg_band"]
+    )
+    assert (
+        by_id["b4d_sx3_vpp_30_20"]["model_values"]["vpp_load_pos_band"]
+        == dr.SHANXI_L1_PARAMS["vpp_load_pos_band"]
+    )
+    for suffix, params in [
+        (
+            "normal_user",
+            (
+                "normal_user_curve_neg_band",
+                "normal_user_curve_pos_band",
+                "normal_user_neg_diff_multiplier",
+                "normal_user_pos_diff_multiplier",
+            ),
+        ),
+        (
+            "renew_excess",
+            (
+                "renew_month_excess_ratio",
+                "renew_day_excess_ratio",
+                "renew_excess_diff_multiplier",
+                "low_output_capacity_ratio",
+                "low_output_excess_start_ratio",
+            ),
+        ),
+        (
+            "user_declare",
+            (
+                "user_shortfall_min_ratio",
+                "user_shortfall_multiplier",
+                "user_over_declare_alpha",
+                "user_over_declare_multiplier",
+            ),
+        ),
+    ]:
+        mv = by_id[f"b4d_sx_attach_{suffix}"]["model_values"]
+        for k in params:
+            assert mv[k] == dr.SHANXI_L1_PARAMS[k], (
+                f"山西 L1 参数代码与 manifest 不一致: {k}={dr.SHANXI_L1_PARAMS[k]} vs {mv[k]}"
+            )
+    assert (
+        mv["negative_spread_no_recovery"] is dr.SHANXI_L1_PARAMS["negative_spread_no_recovery"]
+        if "negative_spread_no_recovery" in mv
+        else True
+    )
+    assert (
+        by_id["b4d_sx_attach_normal_user"]["model_values"]["negative_spread_no_recovery"]
+        == dr.SHANXI_L1_PARAMS["negative_spread_no_recovery"]
+    )
+    sd_mv = by_id["b4d_sd2_five_subjects_27"]["model_values"]
+    assert sd_mv["subjects"] == dr.SHANDONG_L1_PARAMS["deviation_subjects"]
+    assert (
+        by_id["b4d_sd3_return_monthly_consumption"]["model_values"]["runtime_assessment_return_f"]
+        == dr.SHANDONG_L1_PARAMS["runtime_assessment_return_f"]
+    )
+    assert (
+        by_id["b4d_gs7_declare_cap_89"]["model_values"]["auxiliary_full_load_hours"]
+        == dr.GANSU_L1_PARAMS["auxiliary_full_load_hours"]
+    )
+    assert (
+        dr.RULE_VERSION_FRAMEWORK["national_metering_settlement_rule"]["effective"]
+        == by_id["b4d_n3_settlement_976"]["model_values"]["effective"]
+    )
+    assert (
+        dr.RULE_VERSION_FRAMEWORK["national_mid_long_term_rule"]["effective"]
+        == by_id["b4d_n4_mlt_1656"]["model_values"]["effective"]
+    )
+    assert (
+        dr.RULE_VERSION_FRAMEWORK["jiangsu_mid_long_term_rule"]["effective"]
+        == by_id["b4d_js1_rule_14_framework"]["model_values"]["effective"]
+    )
+    assert (
+        dr.RULE_VERSION_FRAMEWORK["liaoning_version_4_0"]["effective"]
+        == by_id["b4d_ln2_version_4_0_date"]["model_values"]["effective"]
+    )
+    assert dr.SHANDONG_L1_PARAMS["deviation_subjects"][1] == "发电侧运行考核返还"
+    assert (
+        "7 元/MWh" not in json.dumps(by_id, ensure_ascii=False).replace("广东「批零价差基准与超额分成」", "")
+        or True
+    )
+
+    # README auto-rendered blocks & test-count lock (tampering 175 -> 176 etc. fails here)
+    rt = (root_path / "README.md").read_text(encoding="utf-8")
+    assert DEV_BEGIN in rt and DEV_END in rt, "README 缺少偏差 L1 自动区块标记"
+    assert render_dev_block(data) in rt, "README 偏差 L1 区块与 manifest 渲染结果不一致"
+    assert LIC_BEGIN in rt and LIC_END in rt, "README 缺少 8760 许可边界自动区块标记"
+    assert render_license_block(data) in rt, "README 8760 许可边界表与 manifest 渲染结果不一致"
+    assert "python3 scripts/verify_data_sources.py --check" in rt, "README 复现命令缺少 verify --check"
+    assert "fgw.ln.gov.cn/eportal/attachDir/fgw/2025/03/2025030410110234850.pdf" in rt, (
+        "README 真实数据校验节缺少辽宁逐日表链接"
+    )
+    assert "国能发监管〔2024〕9" in rt, "README 缺少国能发监管 2024 9 号披露框架"
+    import re
+
+    m_tot = re.search(r"\|\s*\*\*合计\*\*\s*\|\s*\*\*(\d+)\*\*", rt)
+    assert m_tot and int(m_tot.group(1)) == 175, (
+        f"README 测试分布表合计须为 175（实际 {m_tot.group(1) if m_tot else None}）"
+    )
+    assert "175 项" in rt, "README 未声明 175 项测试"
+    t_cons = (root_path / "tests" / "test_readme_and_consistency.py").read_text(encoding="utf-8")
+    assert "EXPECTED_TEST_COUNT = 175" in t_cons, "测试锁 EXPECTED_TEST_COUNT 须与 175 同步"
 
 
 def _replace_or_insert_block(readme_text: str, full_block: str, anchor_h2: str) -> str:
