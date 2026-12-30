@@ -54,6 +54,17 @@ def _escape_cell(text: object) -> str:
     return s.replace("|", "\\|").replace("\n", " ")
 
 
+def _link_label(item: dict) -> str:
+    """Return honest link label: original page only for verified direct pages, else reference/clue."""
+    txt = f"{item.get('metric_or_scope', '')} {item.get('boundary', '')}"
+    url = str(item.get("url", ""))
+    if ("参考页" in txt and "非" in txt and "原页" in txt) or url.endswith("/gfxwj/"):
+        return "参考页"
+    if item.get("verification_status") != "已复核":
+        return "参考页/待核线索"
+    return "原页"
+
+
 def render_full_block(data: dict) -> str:
     """根据来源 JSON 渲染 README 自动来源表标记块（保证表格数字与 JSON 唯一源一致）。"""
     lines = [
@@ -76,7 +87,7 @@ def render_full_block(data: dict) -> str:
         else:
             scope = item["metric_or_scope"]
         used = "是" if item["used_in_model"] else "否"
-        link = f"[原页]({item['url']})"
+        link = f"[{_link_label(item)}]({item['url']})"
         row = [
             item["name"],
             scope,
@@ -202,7 +213,7 @@ def repo_extra_checks(data: dict) -> None:
     # END extra handcheck hook
 
 
-# Batch-4 power L1 deviation & 8760 license bindings
+# L1 deviation & 8760 license bindings
 _B4P_EXPECTED_VALUE = {
     "b4d_n2_basic_rule_20": "2024-07-01",
     "b4d_n3_settlement_976": "2025-10-01",
@@ -259,10 +270,10 @@ _B4P_EXPECTED_VALUE = {
     "b48760_nordpool": "不入仓（须另购再分发许可）",
     "b48760_gridstatus_lib": "代码可引用，数据不入仓",
     "b48760_gridstatus_io": "仅本地",
-    "b48760_eia930": "可再分发入仓（本轮未下载入仓）",
+    "b48760_eia930": "可再分发入仓（未下载入仓）",
     "b48760_us_isos": "仅本地/不入仓",
-    "b48760_elexon_bmrs": "许可允许（剔除第三方后；本轮未下载入仓）",
-    "b48760_aemo_nemweb": "许可允许（准确署名 AEMO；本轮未下载入仓）",
+    "b48760_elexon_bmrs": "许可允许（剔除第三方后；未下载入仓）",
+    "b48760_aemo_nemweb": "许可允许（准确署名 AEMO；未下载入仓）",
     "b48760_jepx": "仅链接/本地",
     "b48760_liaoning_daily_pdf": "仅链接/本地校核",
     "b48760_cn_exchanges_agg": "公众聚合仅链接；明细仅本地",
@@ -285,7 +296,8 @@ _B4P_EXPECTED_MV = {
             "市场超额收益回收",
             "用户侧中长期偏差收益回收",
             "发电侧中长期偏差收益回收",
-        ]
+        ],
+        "negative_recovery_price_zero": True,
     },
     "b4d_sd3_return_monthly_consumption": {
         "runtime_assessment_return_f": 0.5,
@@ -392,7 +404,7 @@ def render_dev_block(data: dict) -> str:
     ]
     for s in l1:
         lines.append(
-            f"| {s['name']} | {s['metric_or_scope']} | {s['version_or_date']} | [原页]({s['url']}) |"
+            f"| {s['name']} | {s['metric_or_scope']} | {s['version_or_date']} | [{_link_label(s)}]({s['url']}) |"
         )
     lines += [
         "",
@@ -420,14 +432,14 @@ def render_license_block(data: dict) -> str:
         "<!-- 本区块由 scripts/verify_data_sources.py 根据 docs/data_sources.json 自动生成，请勿手改。 -->",
         "### 5.1 十七个电力现货/负荷公开源许可边界总表（17 源逐条分级）",
         "",
-        "**境外真实数据本轮不入仓决策**：经许可核验后，仓内决定本轮不新增任何境外真实 8760/现货明细文件；下表「许可允许再分发」仅表示该源许可边界允许在合规署名与筛选条件下再分发，不代表本仓已收录其数据。OPSD、Ember、JEPX 及商业聚合源一律不整包入仓。",
+        "**境外真实数据不随仓分发边界**：经许可核验后，本仓不收录境外真实 8760/现货明细文件；下表「许可允许再分发」仅表示该源许可边界允许在合规署名与筛选条件下再分发，不代表本仓已收录其数据。OPSD、Ember、JEPX 及商业聚合源一律不整包入仓。",
         "",
         "| 审核编号 | 数据源 | 核验分级 | 许可边界与禁区说明 | 再分发分级（可再分发 / 仅链接 / 仅本地 / 不入） | 进基准模型 | 来源页 |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for s in lic:
         lines.append(
-            f"| {s['audit_ref']} | {s['name']} | {s['verification_status']} | {s['boundary']} | {s['redistribution_category']} | 否 | [原页]({s['url']}) |"
+            f"| {s['audit_ref']} | {s['name']} | {s['verification_status']} | {s['boundary']} | {s['redistribution_category']} | {'是' if s['used_in_model'] else '否'} | [{_link_label(s)}]({s['url']}) |"
         )
     lines.append(LIC_END)
     return "\n".join(lines)
@@ -447,7 +459,7 @@ def _replace_marker_block(text: str, block: str) -> str:
 
 
 def check_b4_power_items(data: dict) -> None:
-    """Batch-4 anti-drift checks for power L1 deviation model & 8760 license table."""
+    """Anti-drift checks for power L1 deviation model & 8760 license table."""
     root_path = Path(__file__).resolve().parents[1]
     for s in data["sources"]:
         assert isinstance(s.get("boundary"), str) and len(s["boundary"].strip()) >= 6, (
@@ -456,7 +468,7 @@ def check_b4_power_items(data: dict) -> None:
         if str(s.get("audit_grade", "")).startswith("待核验") or s.get("verification_status") == "待核验":
             assert s["used_in_model"] is False, f"待核验条目 {s['id']} 严禁进模型"
     b4 = [s for s in data["sources"] if s.get("audit_pack") in ("deviation_assessment", "spot_8760_license")]
-    assert len(b4) == len(_B4P_EXPECTED_VALUE), f"第四批 power 条目数异常: {len(b4)}"
+    assert len(b4) == len(_B4P_EXPECTED_VALUE), f"power 偏差与许可条目数异常: {len(b4)}"
     by_id = {s["id"]: s for s in b4}
     for s in b4:
         assert s["value"] == _B4P_EXPECTED_VALUE[s["id"]], f"{s['id']} value 被改动"
@@ -519,11 +531,6 @@ def check_b4_power_items(data: dict) -> None:
                 f"山西 L1 参数代码与 manifest 不一致: {k}={dr.SHANXI_L1_PARAMS[k]} vs {mv[k]}"
             )
     assert (
-        mv["negative_spread_no_recovery"] is dr.SHANXI_L1_PARAMS["negative_spread_no_recovery"]
-        if "negative_spread_no_recovery" in mv
-        else True
-    )
-    assert (
         by_id["b4d_sx_attach_normal_user"]["model_values"]["negative_spread_no_recovery"]
         == dr.SHANXI_L1_PARAMS["negative_spread_no_recovery"]
     )
@@ -554,10 +561,67 @@ def check_b4_power_items(data: dict) -> None:
         == by_id["b4d_ln2_version_4_0_date"]["model_values"]["effective"]
     )
     assert dr.SHANDONG_L1_PARAMS["deviation_subjects"][1] == "发电侧运行考核返还"
+    # Guangdong settlement mode and Shandong negative price floor bindings (code <-> manifest <-> verify)
+    assert dr.GUANGDONG_L1_PARAMS == {
+        "out_of_curve_settlement": "spot_clearing_price",
+        "rule_effective_date": "2025-02-17",
+        "valid_years": 5,
+    }, f"广东 L1 机制常量被改动: {dr.GUANGDONG_L1_PARAMS}"
     assert (
-        "7 元/MWh" not in json.dumps(by_id, ensure_ascii=False).replace("广东「批零价差基准与超额分成」", "")
-        or True
+        dr.GUANGDONG_L1_PARAMS["out_of_curve_settlement"]
+        == by_id["b4d_gd1_curve_out_spot"]["model_values"]["out_of_curve_settlement"]
     )
+    assert dr.SHANDONG_L1_PARAMS["negative_recovery_price_zero"] is True
+    assert by_id["b4d_sd2_five_subjects_27"]["model_values"]["negative_recovery_price_zero"] is True
+
+    # Deprecated cross-province spread-share parameter guard (real non-tautological assertions)
+    banned_phrase = "7 " + "元/MWh 5:5"
+    banned_compact = "7元/" + "MWh 5:5"
+    mf_blob = (root_path / "docs" / "data_sources.json").read_text(encoding="utf-8")
+    readme_now = (root_path / "README.md").read_text(encoding="utf-8")
+    code_now = (root_path / "power_market" / "deviation_rules.py").read_text(encoding="utf-8")
+    for label, blob in (("manifest", mf_blob), ("README", readme_now), ("deviation_rules.py", code_now)):
+        assert banned_phrase not in blob and banned_compact not in blob, f"{label} 含已弃用外省串用参数组合"
+    assert "out_of_curve_settlement" in dr.GUANGDONG_L1_PARAMS and len(dr.GUANGDONG_L1_PARAMS) == 3
+
+    # Foreign / license-boundary trace entries must never flip into baseline model
+    full_by_id = {s["id"]: s for s in data["sources"]}
+    for s in data["sources"]:
+        if s.get("audit_pack") == "spot_8760_license":
+            assert s["used_in_model"] is False, f"境外/许可边界登记源 {s['id']} 严禁 used_in_model=true"
+    for fid in ("opsd_time_series_official", "entsoe_transparency_source", "gridstatus_code_vs_data_license"):
+        assert full_by_id[fid]["used_in_model"] is False
+
+    # Legacy 3 platform entries status must match 17-source license table
+    assert (
+        full_by_id["opsd_time_series_official"]["verification_status"]
+        == full_by_id["b48760_opsd"]["verification_status"]
+    )
+    assert (
+        full_by_id["entsoe_transparency_source"]["verification_status"]
+        == full_by_id["b48760_entsoe"]["verification_status"]
+    )
+    assert (
+        full_by_id["gridstatus_code_vs_data_license"]["verification_status"]
+        == full_by_id["b48760_gridstatus_lib"]["verification_status"]
+    )
+
+    # National order 20 URL distinct from order 976 page
+    n2_url = full_by_id["b4d_n2_basic_rule_20"]["url"]
+    n3_url = full_by_id["b4d_n3_settlement_976"]["url"]
+    assert n2_url == "https://zfxxgk.ndrc.gov.cn/web/iteminfo.jsp?id=20379" and n2_url != n3_url
+    assert "id=20533" in n3_url
+
+    # Manifest-derived source disposition table must match actual counts (no cross-repo carbon table)
+    mf_actual = json.loads(mf_blob)
+    all_src = mf_actual["sources"]
+    pack_dev = [s for s in all_src if s.get("audit_pack") == "deviation_assessment"]
+    pack_lic = [s for s in all_src if s.get("audit_pack") == "spot_8760_license"]
+    pack_local = [s for s in all_src if not s.get("audit_pack")]
+    assert len(all_src) == 72 and len(pack_dev) == 49 and len(pack_lic) == 17 and len(pack_local) == 6
+    assert sum(1 for s in all_src if s["used_in_model"]) == 19
+    assert "本仓来源表条目去向对账（manifest 实际收录口径）" in readme_now
+    assert f"收录条目合计 **{len(all_src)}** 条" in readme_now
 
     # README auto-rendered blocks & test-count lock (tampering 175 -> 176 etc. fails here)
     rt = (root_path / "README.md").read_text(encoding="utf-8")
